@@ -20,6 +20,16 @@
 .PARAMETER PingCastleExe
     Pfad zu einer vorhandenen PingCastle.exe. Ohne Angabe wird PingCastle heruntergeladen.
 
+.PARAMETER PingCastleVersion
+    Release-Tag von PingCastle auf GitHub (z. B. 4.1.2.0). Ohne Angabe: das neueste Release.
+    Fuer wiederholbare Tests eine feste Version angeben.
+
+.PARAMETER PingCastleSha256
+    Optional: erwarteter SHA256-Hash der ZIP-Datei. Stimmt er nicht, bricht das Skript ab.
+    Der Hash jedes Downloads wird angezeigt und in reports\pingcastle\download.txt gespeichert.
+
+    Zusaetzlich wird immer die digitale Signatur (Authenticode) von PingCastle.exe geprueft.
+
 .EXAMPLE
     # Direkt auf einem Rechner in der Domaene (z. B. ueber die Proxmox-Konsole)
     .\Start-Vergleichstest.ps1
@@ -31,7 +41,9 @@
 param(
     [string]$Server,
     [pscredential]$Credential,
-    [string]$PingCastleExe
+    [string]$PingCastleExe,
+    [string]$PingCastleVersion,
+    [string]$PingCastleSha256
 )
 
 $reports = Join-Path $PSScriptRoot 'reports'
@@ -83,13 +95,28 @@ if (-not $PingCastleExe) {
     if (-not $PingCastleExe) {
         Write-Host 'PingCastle wird von GitHub heruntergeladen ...'
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $release = Invoke-RestMethod 'https://api.github.com/repos/netwrix/pingcastle/releases/latest' -ErrorAction Stop
+        $api = if ($PingCastleVersion) { "https://api.github.com/repos/netwrix/pingcastle/releases/tags/$PingCastleVersion" }
+               else { 'https://api.github.com/repos/netwrix/pingcastle/releases/latest' }
+        $release = Invoke-RestMethod $api -ErrorAction Stop
+        if (-not $PingCastleVersion) {
+            Write-Warning "Keine -PingCastleVersion angegeben, verwende das neueste Release $($release.tag_name). Fuer wiederholbare Tests eine feste Version angeben."
+        }
         $asset   = $release.assets | Where-Object { $_.name -like '*.zip' } | Select-Object -First 1
-        if (-not $asset) { throw 'Im neuesten PingCastle-Release wurde keine ZIP-Datei gefunden.' }
+        if (-not $asset) { throw "Im PingCastle-Release $($release.tag_name) wurde keine ZIP-Datei gefunden." }
         $zip = Join-Path $reports 'pingcastle.zip'
         Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing -ErrorAction Stop
+
+        # Hash anzeigen und, falls angegeben, pruefen
+        $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+        Write-Host "SHA256 von $($asset.name): $hash"
+        if ($PingCastleSha256 -and $hash -ne $PingCastleSha256.Trim().ToUpperInvariant()) {
+            Remove-Item $zip
+            throw "SHA256 stimmt nicht: erwartet $PingCastleSha256, erhalten $hash. Download verworfen."
+        }
         Expand-Archive $zip -DestinationPath $pcOrdner -Force -ErrorAction Stop
         Remove-Item $zip
+        "Release: $($release.tag_name)`r`nDatei: $($asset.name)`r`nSHA256: $hash`r`nGeladen: $(Get-Date -Format 's')" |
+            Out-File (Join-Path $pcOrdner 'download.txt') -Encoding utf8
         $PingCastleExe = Get-ChildItem $pcOrdner -Filter 'PingCastle.exe' -Recurse |
             Select-Object -First 1 -ExpandProperty FullName
         if (-not $PingCastleExe) {
@@ -100,8 +127,17 @@ if (-not $PingCastleExe) {
 }
 if (-not (Test-Path $PingCastleExe)) { throw "PingCastle.exe nicht gefunden: $PingCastleExe" }
 
+# Digitale Signatur pruefen, bevor die Datei gestartet wird
+$signatur = Get-AuthenticodeSignature -FilePath $PingCastleExe
+if ($signatur.Status -ne 'Valid') {
+    throw "Die Signatur von $PingCastleExe ist nicht gueltig ($($signatur.Status)). PingCastle wird nicht gestartet."
+}
+Write-Host "Signatur gueltig: $($signatur.SignerCertificate.Subject)"
+
 $pcArgs = @('--healthcheck', '--server', $ziel)
 if ($Credential) {
+    # PingCastle nimmt das Passwort nur als Befehlszeilen-Argument an
+    Write-Warning 'Das Passwort wird PingCastle auf der Befehlszeile uebergeben und ist waehrend des Laufs in der Prozessliste sichtbar. Besser auf einem Rechner in der Domaene ohne -Credential starten.'
     $pcArgs += @('--user', $Credential.UserName, '--password', $Credential.GetNetworkCredential().Password)
 }
 
