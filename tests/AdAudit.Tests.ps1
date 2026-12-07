@@ -100,6 +100,70 @@ Describe 'Skript 2 - Privilegierte Gruppen (Testmodus)' {
     }
 }
 
+Describe 'Skript 4 - Passwort-Richtlinie und Standardkonten (Testmodus)' {
+
+    BeforeAll {
+        $befunde = @(& "$root/scripts/Skript4-PasswortRichtlinie.ps1" -Testmodus)
+    }
+
+    It 'liefert Befunde im gemeinsamen Format' {
+        $befunde.Count | Should -BeGreaterThan 0
+        foreach ($b in $befunde) {
+            @($b.PSObject.Properties.Name) | Should -Be $felder
+            $b.Risiko | Should -BeIn $risikoStufen
+        }
+    }
+
+    It 'meldet <Regel>' -TestCases @(
+        @{ Regel = 'A-MinPwdLen' }
+        @{ Regel = 'A-ReversiblePwd' }
+        @{ Regel = 'A-Guest' }
+        @{ Regel = 'A-Krbtgt' }
+    ) {
+        @($befunde | Where-Object { $_.PingCastleRegel -eq $Regel }).Count | Should -Be 1
+    }
+
+    It 'nennt das Alter des krbtgt-Passworts' {
+        ($befunde | Where-Object PingCastleRegel -eq 'A-Krbtgt').Beschreibung | Should -Match '400 Tagen'
+    }
+
+    It 'liefert insgesamt 4 Befunde' {
+        $befunde.Count | Should -Be 4
+    }
+}
+
+Describe 'Skript 5 - Domaenen-Haertung (Testmodus)' {
+
+    BeforeAll {
+        $befunde = @(& "$root/scripts/Skript5-DomaenenHaertung.ps1" -Testmodus)
+    }
+
+    It 'liefert Befunde im gemeinsamen Format' {
+        $befunde.Count | Should -BeGreaterThan 0
+        foreach ($b in $befunde) {
+            @($b.PSObject.Properties.Name) | Should -Be $felder
+            $b.Risiko | Should -BeIn $risikoStufen
+        }
+    }
+
+    It 'meldet <Regel>' -TestCases @(
+        @{ Regel = 'P-RecycleBin' }
+        @{ Regel = 'A-LAPS-Not-Installed' }
+        @{ Regel = 'A-DsHeuristicsAnonymous' }
+        @{ Regel = 'A-DsHeuristicsDoNotVerifyUniqueness' }
+    ) {
+        @($befunde | Where-Object { $_.PingCastleRegel -eq $Regel }).Count | Should -Be 1
+    }
+
+    It 'meldet A-DsHeuristicsAllowAnonNSPI nicht, wenn Zeichen 8 gleich 0 ist' {
+        $befunde.PingCastleRegel | Should -Not -Contain 'A-DsHeuristicsAllowAnonNSPI'
+    }
+
+    It 'liefert insgesamt 4 Befunde' {
+        $befunde.Count | Should -Be 4
+    }
+}
+
 Describe 'Run-Audit (Testmodus)' {
 
     BeforeAll {
@@ -118,17 +182,17 @@ Describe 'Run-Audit (Testmodus)' {
         @($neu | Where-Object Extension -eq '.html').Count | Should -Be 1
     }
 
-    It 'schreibt alle 37 Befunde mit Semikolon in die CSV' {
+    It 'schreibt alle 45 Befunde mit Semikolon in die CSV' {
         $csv = $neu | Where-Object Extension -eq '.csv'
         $zeilen = @(Import-Csv $csv.FullName -Delimiter ';')
-        $zeilen.Count | Should -Be 37
+        $zeilen.Count | Should -Be 45
         @($zeilen[0].PSObject.Properties.Name) | Should -Be $felder
     }
 
     It 'hat eine Zusammenfassung im HTML-Bericht' {
         $html = Get-Content ($neu | Where-Object Extension -eq '.html').FullName -Raw
         $html | Should -Match 'Testmodus'
-        $html | Should -Match '37 Befunde'
+        $html | Should -Match '45 Befunde'
     }
 }
 
@@ -167,12 +231,12 @@ Describe 'Compare-PingCastle (Testmodus)' {
         $vergleich = @(& "$root/Compare-PingCastle.ps1" -Testmodus 6>$null)
     }
 
-    It 'vergleicht alle 11 abgedeckten Regeln' {
-        $vergleich.Count | Should -Be 11
+    It 'vergleicht alle 20 abgedeckten Regeln' {
+        $vergleich.Count | Should -Be 20
     }
 
-    It 'findet 10 Uebereinstimmungen' {
-        @($vergleich | Where-Object Ergebnis -eq 'Uebereinstimmung').Count | Should -Be 10
+    It 'findet 19 Uebereinstimmungen' {
+        @($vergleich | Where-Object Ergebnis -eq 'Uebereinstimmung').Count | Should -Be 19
     }
 
     It 'erkennt die absichtliche Abweichung bei P-OperatorsEmpty' {
@@ -180,6 +244,6 @@ Describe 'Compare-PingCastle (Testmodus)' {
     }
 
     It 'ignoriert Regeln, die unsere Skripte nicht pruefen' {
-        $vergleich.Regel | Should -Not -Contain 'A-MinPwdLen'
+        $vergleich.Regel | Should -Not -Contain 'A-NotEnoughDC'
     }
 }
