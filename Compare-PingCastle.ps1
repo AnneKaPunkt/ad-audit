@@ -3,8 +3,8 @@
     Vergleicht die Befunde unserer Skripte mit einem PingCastle-Bericht (XML).
 
 .DESCRIPTION
-    Liest den XML-Bericht von PingCastle (ad_hc_<domaene>.xml) und die Befunde von
-    Skript 1 und Skript 2. Fuer jede PingCastle-Regel, die unsere Skripte abdecken, wird geprueft:
+    Liest den XML-Bericht von PingCastle (ad_hc_<domaene>.xml) und die Befunde
+    aller Pruef-Skripte. Fuer jede PingCastle-Regel, die unsere Skripte abdecken, wird geprueft:
 
       Uebereinstimmung   beide melden die Regel, oder beide melden sie nicht
       Nur PingCastle     PingCastle meldet die Regel, unser Skript nicht
@@ -18,7 +18,7 @@
 
 .PARAMETER AuditCsv
     Optional: ein vorhandener CSV-Bericht von Run-Audit.ps1 (Trennzeichen ;).
-    Ohne Angabe werden Skript 1 und Skript 2 direkt ausgefuehrt.
+    Ohne Angabe werden alle Pruef-Skripte direkt ausgefuehrt.
 
 .PARAMETER Server
     DC oder Domaene, wird an die Skripte weitergereicht.
@@ -54,7 +54,20 @@ $abgedeckteRegeln = @(
     'S-PwdNeverExpires', 'S-PwdNotRequired', 'S-Reversible', 'S-DesEnabled',
     'S-NoPreAuth', 'S-NoPreAuthAdmin', 'S-PrimaryGroup', 'S-Inactive',
     # Skript 2 - Privilegierte Gruppen
-    'P-ServiceDomainAdmin', 'P-SchemaAdmin', 'P-OperatorsEmpty'
+    'P-ServiceDomainAdmin', 'P-SchemaAdmin', 'P-OperatorsEmpty',
+    # Skript 4 - Passwort-Richtlinie und Standardkonten
+    'A-MinPwdLen', 'A-ReversiblePwd', 'A-Guest', 'A-Krbtgt',
+    # Skript 5 - Domaenen-Haertung
+    'P-RecycleBin', 'A-LAPS-Not-Installed', 'A-DsHeuristicsAnonymous',
+    'A-DsHeuristicsAllowAnonNSPI', 'A-DsHeuristicsDoNotVerifyUniqueness'
+)
+
+# Pruef-Skripte, die ohne -AuditCsv ausgefuehrt werden
+$skripte = @(
+    'Skript1-Benutzerkonten.ps1'
+    'Skript2-PrivilegierteGruppen.ps1'
+    'Skript4-PasswortRichtlinie.ps1'
+    'Skript5-DomaenenHaertung.ps1'
 )
 
 # Beispiel-Bericht fuer den Testmodus (gleicher Aufbau wie der echte PingCastle-XML-Bericht).
@@ -76,6 +89,14 @@ $beispielXml = @'
     <HealthcheckRiskRule><Points>20</Points><Category>PrivilegedAccounts</Category><RiskId>P-ServiceDomainAdmin</RiskId><Rationale>Presence of service accounts in the domain admin group = 1</Rationale></HealthcheckRiskRule>
     <HealthcheckRiskRule><Points>10</Points><Category>PrivilegedAccounts</Category><RiskId>P-SchemaAdmin</RiskId><Rationale>Presence of accounts in the Schema Admins group = 1</Rationale></HealthcheckRiskRule>
     <HealthcheckRiskRule><Points>10</Points><Category>Anomalies</Category><RiskId>A-MinPwdLen</RiskId><Rationale>Password policy with less than 8 characters</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>10</Points><Category>Anomalies</Category><RiskId>A-ReversiblePwd</RiskId><Rationale>Reversible encryption enabled in a password policy</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>15</Points><Category>Anomalies</Category><RiskId>A-Guest</RiskId><Rationale>Guest account is enabled</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>20</Points><Category>Anomalies</Category><RiskId>A-Krbtgt</RiskId><Rationale>Last change of the Kerberos password: 400 days</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>10</Points><Category>PrivilegedAccounts</Category><RiskId>P-RecycleBin</RiskId><Rationale>Recycle Bin is not enabled</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>15</Points><Category>Anomalies</Category><RiskId>A-LAPS-Not-Installed</RiskId><Rationale>LAPS is not installed</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>5</Points><Category>Anomalies</Category><RiskId>A-DsHeuristicsAnonymous</RiskId><Rationale>Anonymous access is enabled forest wide</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>5</Points><Category>Anomalies</Category><RiskId>A-DsHeuristicsDoNotVerifyUniqueness</RiskId><Rationale>UPN and SPN uniqueness checks are disabled</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>10</Points><Category>Anomalies</Category><RiskId>A-NotEnoughDC</RiskId><Rationale>Only one DC</Rationale></HealthcheckRiskRule>
   </RiskRules>
 </HealthcheckData>
 '@
@@ -108,8 +129,9 @@ if ($AuditCsv) {
     if ($Credential) { $adParameter['Credential'] = $Credential }
 
     $skriptOrdner = Join-Path $PSScriptRoot 'scripts'
-    $befunde  = @( & (Join-Path $skriptOrdner 'Skript1-Benutzerkonten.ps1')       @adParameter -Testmodus:$Testmodus )
-    $befunde += @( & (Join-Path $skriptOrdner 'Skript2-PrivilegierteGruppen.ps1') @adParameter -Testmodus:$Testmodus )
+    $befunde = @(foreach ($skript in $skripte) {
+        & (Join-Path $skriptOrdner $skript) @adParameter -Testmodus:$Testmodus
+    })
 }
 
 # --- 3. Vergleichen -----------------------------------------------------------

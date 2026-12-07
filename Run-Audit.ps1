@@ -22,12 +22,14 @@ if ($Credential) {
     $adParameter["Credential"] = $Credential
 }
 
-# 1. Befunde von Skript 1 und Skript 2 auffangen
+# 1. Befunde aller Pruef-Skripte auffangen
 #    Jedes Skript laeuft fuer sich. Bricht eines ab, kommt eine Fehlerzeile
 #    in den Bericht und die anderen Skripte laufen trotzdem weiter.
 $skripte = @(
     'Skript1-Benutzerkonten.ps1'
     'Skript2-PrivilegierteGruppen.ps1'
+    'Skript4-PasswortRichtlinie.ps1'
+    'Skript5-DomaenenHaertung.ps1'
 )
 $befunde = New-Object System.Collections.Generic.List[object]
 $fehler  = 0
