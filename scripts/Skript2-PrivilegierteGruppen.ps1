@@ -1,10 +1,23 @@
-# Skript2-PrivilegierteGruppen.ps1
-# Aufruf von aussen gegen einen DC: .\scripts\Skript2-PrivilegierteGruppen.ps1 -Server <DC> -Credential (Get-Credential)
-# Prueft die privilegierten Gruppen im Active Directory.
-#
-# Aufruf mit Dummy-Daten (ohne AD):  .\scripts\02-Privilegierte-Gruppen.ps1 -Testmodus
-# Aufruf in der echten AD:           .\scripts\02-Privilegierte-Gruppen.ps1
+<#
+.SYNOPSIS
+    Skript 2 - Privilegierte Gruppen (AD-Audit, orientiert an PingCastle).
 
+.DESCRIPTION
+    Prueft die privilegierten Gruppen im Active Directory nur lesend:
+    P-ServiceDomainAdmin, P-SchemaAdmin, P-OperatorsEmpty und verschachtelte Gruppen.
+
+    Mitglieder werden per LDAP-Abfrage mit der Regel LDAP_MATCHING_RULE_IN_CHAIN
+    (1.2.840.113556.1.4.1941) geholt. Anders als Get-ADGroupMember funktioniert das
+    auch bei Gruppen mit mehr als 5000 Mitgliedern und bei Mitgliedern aus vertrauten
+    Domaenen (Foreign Security Principals).
+
+.EXAMPLE
+    .\scripts\Skript2-PrivilegierteGruppen.ps1 -Testmodus
+
+.EXAMPLE
+    .\scripts\Skript2-PrivilegierteGruppen.ps1 -Server <DC> -Credential (Get-Credential)
+#>
+[CmdletBinding()]
 param(
     [switch]$Testmodus,
     [string]$Server,
@@ -31,9 +44,30 @@ if ($Testmodus) {
     $forestSID = $domainSID
 }
 else {
-    Import-Module ActiveDirectory
-    $domainSID = (Get-ADDomain @adParameter).DomainSID.Value
-    $forestSID = (Get-ADDomain @adParameter  (Get-ADForest @adParameter).RootDomain).DomainSID.Value
+    Import-Module ActiveDirectory -ErrorAction Stop
+    $domaene   = Get-ADDomain @adParameter
+    $domainSID = $domaene.DomainSID.Value
+    $forest    = Get-ADForest @adParameter
+    $forestSID = if ($forest.RootDomain -eq $domaene.DNSRoot) { $domainSID }
+                 else { (Get-ADDomain @adParameter -Identity $forest.RootDomain).DomainSID.Value }
+
+    # Alle Mitglieder einer Gruppe, auch aus verschachtelten Gruppen (rekursiv).
+    # Wie Get-ADGroupMember -Recursive: nur Konten, keine Gruppen.
+    function Get-MitgliederRekursiv {
+        param([string]$GruppenSid, [string]$LdapFilter = '(!(objectClass=group))', [string[]]$Properties = @())
+        $dn = (Get-ADGroup @adParameter -Identity $GruppenSid).DistinguishedName
+        Get-ADObject @adParameter -LDAPFilter "(&$LdapFilter(memberOf:1.2.840.113556.1.4.1941:=$dn))" -Properties $Properties
+    }
+
+    # Nur die direkten Mitglieder einer Gruppe
+    function Get-MitgliederDirekt {
+        param([string]$GruppenSid)
+        $dn = (Get-ADGroup @adParameter -Identity $GruppenSid).DistinguishedName
+        Get-ADObject @adParameter -LDAPFilter "(memberOf=$dn)" -Properties objectSid |
+            ForEach-Object {
+                [PSCustomObject]@{ Name = $_.Name; objectClass = $_.ObjectClass; SID = [string]$_.objectSid }
+            }
+    }
 }
 
 # Die vier privilegierten Gruppen mit ihrer SID
@@ -66,20 +100,16 @@ else {
     # Alle Benutzer in Domain Admins (auch aus verschachtelten Gruppen),
     # dann zu jedem Benutzer die Passwort-Eigenschaften nachladen
     $domainAdmins = @(
-        Get-ADGroupMember @adParameter -Identity $gruppen["Domain Admins"] -Recursive |
-            Where-Object objectClass -eq "user" |
-            Get-ADUser @adParameter -Properties PasswordNeverExpires, PasswordLastSet
+        Get-MitgliederRekursiv -GruppenSid $gruppen["Domain Admins"] -LdapFilter '(objectCategory=person)(objectClass=user)' |
+            ForEach-Object { Get-ADUser @adParameter -Identity $_.DistinguishedName -Properties PasswordNeverExpires, PasswordLastSet }
     )
 }
 
 # Pruefen
 $grenze  = (Get-Date).AddDays(-30)
-$treffer = @()
-foreach ($m in $domainAdmins) {
-    if ($m.PasswordNeverExpires -and $m.PasswordLastSet -lt $grenze) {
-        $treffer += $m
-    }
-}
+$treffer = @(foreach ($m in $domainAdmins) {
+    if ($m.PasswordNeverExpires -and $m.PasswordLastSet -lt $grenze) { $m }
+})
 
 # Ergebnis im gemeinsamen Format ausgeben
 if ($treffer.Count -ge 2) {
@@ -106,7 +136,7 @@ if ($Testmodus) {
 }
 else {
     $schemaAdmins = @(
-        Get-ADGroupMember @adParameter -Identity $gruppen["Schema Admins"] -Recursive
+        Get-MitgliederRekursiv -GruppenSid $gruppen["Schema Admins"]
     )
 }
 
@@ -130,15 +160,15 @@ if ($schemaAdmins.Count -ge 1) {
 
 # Mitglieder holen: je Gruppe ein Fach mit einem Stapel Mitglieder
 if ($Testmodus) {
-    $operatoren = @{
+    $operatoren = [ordered]@{
         "Account Operators" = @( [PSCustomObject]@{ Name = "Praktikant" } )
         "Server Operators"  = @()
     }
 }
 else {
-    $operatoren = @{
-        "Account Operators" = @( Get-ADGroupMember @adParameter -Identity "S-1-5-32-548" -Recursive )
-        "Server Operators"  = @( Get-ADGroupMember @adParameter -Identity "S-1-5-32-549" -Recursive )
+    $operatoren = [ordered]@{
+        "Account Operators" = @( Get-MitgliederRekursiv -GruppenSid "S-1-5-32-548" )
+        "Server Operators"  = @( Get-MitgliederRekursiv -GruppenSid "S-1-5-32-549" )
     }
 }
 
@@ -180,7 +210,7 @@ if ($Testmodus) {
 else {
     $direkteMitglieder = @{}
     foreach ($gruppe in $gruppen.Keys) {
-        $direkteMitglieder[$gruppe] = @( Get-ADGroupMember @adParameter -Identity $gruppen[$gruppe] )
+        $direkteMitglieder[$gruppe] = @( Get-MitgliederDirekt -GruppenSid $gruppen[$gruppe] )
     }
 }
 
