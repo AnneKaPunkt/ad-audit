@@ -11,6 +11,12 @@
     auch bei Gruppen mit mehr als 5000 Mitgliedern und bei Mitgliedern aus vertrauten
     Domaenen (Foreign Security Principals).
 
+    Wie PingCastle (ReportGenerator.cs):
+      - Konten, deren primaere Gruppe die Gruppe ist (primaryGroupID), zaehlen als Mitglieder.
+      - Computer zaehlen nicht als Mitglieder.
+      - Schema Admins und Enterprise Admins werden mit der SID der eigenen Domaene gesucht.
+        In einer untergeordneten Domaene gibt es sie nicht, dann werden sie uebersprungen.
+
 .EXAMPLE
     .\scripts\Skript2-PrivilegierteGruppen.ps1 -Testmodus
 
@@ -36,45 +42,62 @@ if ($Credential) {
 }
 
 # =====================================================================
-# Vorbereitung: SID der Domaene und des Forests holen
+# Vorbereitung: SID der Domaene holen
 # =====================================================================
 if ($Testmodus) {
     # Erfundene SID zum Ueben ohne AD
     $domainSID = "S-1-5-21-1111111111-2222222222-3333333333"
-    $forestSID = $domainSID
 }
 else {
     Import-Module ActiveDirectory -ErrorAction Stop
-    $domaene   = Get-ADDomain @adParameter
-    $domainSID = $domaene.DomainSID.Value
-    $forest    = Get-ADForest @adParameter
-    $forestSID = if ($forest.RootDomain -eq $domaene.DNSRoot) { $domainSID }
-                 else { (Get-ADDomain @adParameter -Identity $forest.RootDomain).DomainSID.Value }
+    $domainSID = (Get-ADDomain @adParameter).DomainSID.Value
 
-    # Alle Mitglieder einer Gruppe, auch aus verschachtelten Gruppen (rekursiv).
-    # Wie Get-ADGroupMember -Recursive: nur Konten, keine Gruppen.
+    # DN einer Gruppe ueber ihre SID, $null wenn es sie in dieser Domaene nicht gibt
+    function Get-GruppenDn {
+        param([string]$GruppenSid)
+        $g = Get-ADGroup @adParameter -Filter "objectSid -eq '$GruppenSid'"
+        if ($g) { $g.DistinguishedName } else { $null }
+    }
+
+    # Wert fuer einen LDAP-Filter maskieren (RFC 4515), z. B. Klammern im DN
+    function ConvertTo-LdapFilterWert {
+        param([string]$Wert)
+        $Wert.Replace('\', '\5c').Replace('*', '\2a').Replace('(', '\28').Replace(')', '\29')
+    }
+
+    # Alle Mitglieder einer Gruppe, auch aus verschachtelten Gruppen (rekursiv) und
+    # ueber die primaere Gruppe. Wie PingCastle: keine Gruppen und keine Computer.
     function Get-MitgliederRekursiv {
-        param([string]$GruppenSid, [string]$LdapFilter = '(!(objectClass=group))', [string[]]$Properties = @())
-        $dn = (Get-ADGroup @adParameter -Identity $GruppenSid).DistinguishedName
-        Get-ADObject @adParameter -LDAPFilter "(&$LdapFilter(memberOf:1.2.840.113556.1.4.1941:=$dn))" -Properties $Properties
+        param([string]$GruppenSid, [string[]]$Properties = @())
+        $dn = Get-GruppenDn $GruppenSid
+        if (-not $dn) { return }
+        $kette = "(memberOf:1.2.840.113556.1.4.1941:=$(ConvertTo-LdapFilterWert $dn))"
+        if ($GruppenSid.StartsWith("$domainSID-")) {
+            $rid = $GruppenSid.Split('-')[-1]
+            $kette = "(|$kette(primaryGroupID=$rid))"
+        }
+        Get-ADObject @adParameter -LDAPFilter "(&(!(objectCategory=group))(!(objectCategory=computer))$kette)" -Properties $Properties
     }
 
     # Nur die direkten Mitglieder einer Gruppe
     function Get-MitgliederDirekt {
         param([string]$GruppenSid)
-        $dn = (Get-ADGroup @adParameter -Identity $GruppenSid).DistinguishedName
-        Get-ADObject @adParameter -LDAPFilter "(memberOf=$dn)" -Properties objectSid |
+        $dn = Get-GruppenDn $GruppenSid
+        if (-not $dn) { return }
+        Get-ADObject @adParameter -LDAPFilter "(memberOf=$(ConvertTo-LdapFilterWert $dn))" -Properties objectSid |
             ForEach-Object {
                 [PSCustomObject]@{ Name = $_.Name; objectClass = $_.ObjectClass; SID = [string]$_.objectSid }
             }
     }
 }
 
-# Die vier privilegierten Gruppen mit ihrer SID
+# Die vier privilegierten Gruppen mit ihrer SID.
+# Wie PingCastle (GraphObjectReference.cs): Schema und Enterprise Admins mit der Domaenen-SID.
+# In einer untergeordneten Domaene gibt es diese Gruppen nicht, sie werden dann uebersprungen.
 $gruppen = @{
     "Domain Admins"     = "$domainSID-512"
-    "Schema Admins"     = "$forestSID-518"
-    "Enterprise Admins" = "$forestSID-519"
+    "Schema Admins"     = "$domainSID-518"
+    "Enterprise Admins" = "$domainSID-519"
     "Administrators"    = "S-1-5-32-544"
 }
 
@@ -82,7 +105,7 @@ $gruppen = @{
 # Regel 1: P-ServiceDomainAdmin
 # Laut PingCastle-Quellcode: Domain Admins mit "Passwort laeuft nie ab".
 # Ausnahme: Passwort wurde in den letzten 30 Tagen geaendert.
-# Befund erst ab 2 Konten.
+# Befund erst ab 2 Konten. Deaktivierte Konten zaehlen mit (wie PingCastle).
 # =====================================================================
 
 # Mitglieder holen
@@ -97,11 +120,18 @@ if ($Testmodus) {
     )
 }
 else {
-    # Alle Benutzer in Domain Admins (auch aus verschachtelten Gruppen),
-    # dann zu jedem Benutzer die Passwort-Eigenschaften nachladen
+    # Alle Konten in Domain Admins (auch verschachtelt und ueber die primaere Gruppe)
+    # mit den Passwort-Eigenschaften in einer einzigen Abfrage
     $domainAdmins = @(
-        Get-MitgliederRekursiv -GruppenSid $gruppen["Domain Admins"] -LdapFilter '(objectCategory=person)(objectClass=user)' |
-            ForEach-Object { Get-ADUser @adParameter -Identity $_.DistinguishedName -Properties PasswordNeverExpires, PasswordLastSet }
+        Get-MitgliederRekursiv -GruppenSid $gruppen["Domain Admins"] -Properties userAccountControl, pwdLastSet |
+            ForEach-Object {
+                $pwdWert = [int64]$_.pwdLastSet
+                [PSCustomObject]@{
+                    Name                 = $_.Name
+                    PasswordNeverExpires = [bool]([int]$_.userAccountControl -band 0x10000)
+                    PasswordLastSet      = if ($pwdWert -gt 0) { [DateTime]::FromFileTime($pwdWert) } else { [DateTime]::MinValue }
+                }
+            }
     )
 }
 
@@ -199,7 +229,7 @@ if ($Testmodus) {
     $direkteMitglieder = @{
         "Administrators" = @(
             [PSCustomObject]@{ Name = "Domain Admins";     objectClass = "group"; SID = "$domainSID-512" }
-            [PSCustomObject]@{ Name = "Enterprise Admins"; objectClass = "group"; SID = "$forestSID-519" }
+            [PSCustomObject]@{ Name = "Enterprise Admins"; objectClass = "group"; SID = "$domainSID-519" }
         )
         "Domain Admins" = @(
             [PSCustomObject]@{ Name = "Administrator"; objectClass = "user";  SID = "$domainSID-500" }

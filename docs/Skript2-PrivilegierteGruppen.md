@@ -56,6 +56,16 @@ Schlichter Bericht ohne Design:
 
 Außerdem zeigt das Skript nicht den kompletten Weg, über welche Gruppen jemand Admin-Rechte bekommt. Es meldet nur die Gruppe, die direkt in einer Admin-Gruppe steckt.
 
+## Wie werden Mitglieder gezählt?
+
+Wie bei PingCastle:
+
+* Mitglieder werden rekursiv geholt (auch über verschachtelte Gruppen), per LDAP-Abfrage mit `LDAP_MATCHING_RULE_IN_CHAIN`. Das funktioniert auch bei mehr als 5000 Mitgliedern.
+* Konten, deren primäre Gruppe die Admin-Gruppe ist (`primaryGroupID`), zählen als Mitglieder. Diese Mitgliedschaft steht nicht im Attribut `member` und wird sonst leicht übersehen.
+* Computer zählen nicht als Mitglieder.
+* Deaktivierte Konten zählen bei P-ServiceDomainAdmin mit.
+* Schema Admins und Enterprise Admins werden mit der SID der eigenen Domäne gesucht. In einer untergeordneten Domäne (z. B. `north.sevenkingdoms.local` in GOAD) gibt es sie nicht. Dann werden sie übersprungen, und P-SchemaAdmin wird dort nicht gemeldet (bei PingCastle auch nicht).
+
 Quelle für die Regeln: PingCastle-Quellcode (github.com/netwrix/pingcastle), Stand Dezember 2026.
 
 ## Ausgabe
