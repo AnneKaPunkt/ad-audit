@@ -14,6 +14,7 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 | `scripts/Skript2-PrivilegierteGruppen.ps1` | Privilegierte Gruppen (P-ServiceDomainAdmin, P-SchemaAdmin, P-OperatorsEmpty, verschachtelte Gruppen) | Anne |
 | `scripts/Skript3-Kerberoasting-Delegation.ps1` | optional | offen |
 | `Compare-PingCastle.ps1` | Vergleicht die Befunde automatisch mit dem XML-Bericht von PingCastle | Elahe |
+| `Start-Vergleichstest.ps1` | Echter Test in einem Schritt: Run-Audit, PingCastle und Vergleich | Elahe |
 | `tests/AdAudit.Tests.ps1` | Automatische Tests (Pester) im Testmodus | Elahe |
 | `.github/workflows/tests.yml` | Startet bei jedem Push PSScriptAnalyzer und die Tests in PowerShell 5.1 und 7 | Elahe |
 
@@ -29,6 +30,17 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 
 Für jede Regel, die unsere Skripte prüfen, zeigt das Skript: Übereinstimmung, Nur PingCastle oder Nur Skript.
 Details: `docs/Vergleich-PingCastle-Skript1.md` und `docs/Vergleich-PingCastle.md`.
+
+## Echter Test gegen die AD (ein Befehl)
+
+Auf einem Windows-Rechner in der Domaene (oder mit `-Server` und `-Credential` von aussen):
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass -Force
+.\Start-Vergleichstest.ps1
+```
+
+Das Skript prueft die Verbindung zum DC, startet Run-Audit, laedt PingCastle bei Bedarf von GitHub, startet den Healthcheck und vergleicht beides. Alle Ergebnisse landen in `reports\` und werden nicht ins Repo uebernommen.
 
 ## Ausgabeformat
 
