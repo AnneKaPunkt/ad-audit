@@ -12,7 +12,9 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 | `Run-Audit.ps1` | Ruft die Skripte auf und speichert den Bericht als CSV und HTML in `reports\` | Anne |
 | `scripts/Skript1-Benutzerkonten.ps1` | Benutzerkonten (S-PwdNeverExpires, S-PwdNotRequired, S-Reversible, S-DesEnabled, S-NoPreAuth, S-PrimaryGroup, S-Inactive) | Elahe |
 | `scripts/Skript2-PrivilegierteGruppen.ps1` | Privilegierte Gruppen (P-ServiceDomainAdmin, P-SchemaAdmin, P-OperatorsEmpty, verschachtelte Gruppen) | Anne |
-| `scripts/Skript3-Kerberoasting-Delegation.ps1` | optional | offen |
+| `scripts/Skript3-Kerberoasting-Delegation.ps1` | Kerberoasting und Delegation (in Arbeit) | Anne |
+| `scripts/Skript4-PasswortRichtlinie.ps1` | Passwort-Richtlinie und Standardkonten (A-MinPwdLen, A-ReversiblePwd, A-Guest, A-Krbtgt) | Elahe |
+| `scripts/Skript5-DomaenenHaertung.ps1` | Domänen-Härtung (P-RecycleBin, A-LAPS-Not-Installed, A-DsHeuristicsAnonymous, A-DsHeuristicsAllowAnonNSPI, A-DsHeuristicsDoNotVerifyUniqueness) | Elahe |
 | `Compare-PingCastle.ps1` | Vergleicht die Befunde automatisch mit dem XML-Bericht von PingCastle | Elahe |
 | `Start-Vergleichstest.ps1` | Echter Test in einem Schritt: Run-Audit, PingCastle und Vergleich | Elahe |
 | `tests/AdAudit.Tests.ps1` | Automatische Tests (Pester) im Testmodus | Elahe |
@@ -66,7 +68,7 @@ Test-AD im Proxmox-Lab. Server und Zugangsdaten stehen **nicht** im Repo.
 
 Windows PowerShell 5.1 oder PowerShell 7.
 
-- Skript 1 braucht kein RSAT, es fragt das AD direkt per LDAP ab.
+- Skript 1, 4 und 5 brauchen kein RSAT, sie fragen das AD direkt per LDAP ab.
 - Skript 2 braucht das ActiveDirectory-Modul (RSAT).
 
 ## Tests
