@@ -107,8 +107,9 @@ if ($AuditCsv) {
     if ($Server)     { $adParameter['Server']     = $Server }
     if ($Credential) { $adParameter['Credential'] = $Credential }
 
-    $befunde  = @( & "$PSScriptRoot\scripts\Skript1-Benutzerkonten.ps1"       @adParameter -Testmodus:$Testmodus )
-    $befunde += @( & "$PSScriptRoot\scripts\Skript2-PrivilegierteGruppen.ps1" @adParameter -Testmodus:$Testmodus )
+    $skriptOrdner = Join-Path $PSScriptRoot 'scripts'
+    $befunde  = @( & (Join-Path $skriptOrdner 'Skript1-Benutzerkonten.ps1')       @adParameter -Testmodus:$Testmodus )
+    $befunde += @( & (Join-Path $skriptOrdner 'Skript2-PrivilegierteGruppen.ps1') @adParameter -Testmodus:$Testmodus )
 }
 
 # --- 3. Vergleichen -----------------------------------------------------------

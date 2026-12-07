@@ -33,7 +33,7 @@ $befunde = New-Object System.Collections.Generic.List[object]
 $fehler  = 0
 
 foreach ($skript in $skripte) {
-    $pfad = Join-Path $PSScriptRoot "scripts\$skript"
+    $pfad = Join-Path (Join-Path $PSScriptRoot 'scripts') $skript
     try {
         $ergebnis = & $pfad @adParameter -Testmodus:$Testmodus
         foreach ($b in @($ergebnis)) {
@@ -69,7 +69,8 @@ if ($fehler -gt 0) { $kopf += ", Fehler $fehler" }
 $kopf += "</p>"
 
 # 2. Ordner reports anlegen
-New-Item -ItemType Directory -Path "$PSScriptRoot\reports" -Force | Out-Null
+$reportsOrdner = Join-Path $PSScriptRoot 'reports'
+New-Item -ItemType Directory -Path $reportsOrdner -Force | Out-Null
 
 # 3. Datum als Text in $datum legen
 $datum = Get-Date -Format "yyyy-MM-dd_HH-mm"
@@ -80,7 +81,7 @@ $datum = Get-Date -Format "yyyy-MM-dd_HH-mm"
 $csvParameter = @{ Delimiter = ';' }
 if ($PSVersionTable.PSVersion.Major -ge 6) { $csvParameter['Encoding'] = 'utf8BOM' }
 else { $csvParameter['Encoding'] = 'UTF8'; $csvParameter['NoTypeInformation'] = $true }
-$befunde | Export-Csv -Path "$PSScriptRoot\reports\audit_$datum.csv" @csvParameter
+$befunde | Export-Csv -Path (Join-Path $reportsOrdner "audit_$datum.csv") @csvParameter
 
 # 5. Befunde als HTML speichern
 $style = @'
@@ -111,7 +112,7 @@ $style = @'
 
 if ($Einfach) {
     # Schlichter Bericht: nur Ueberschrift und Tabelle, ohne Design
-    $befunde | ConvertTo-Html -Title "AD-Audit-Bericht" -PreContent $kopf | Out-File "$PSScriptRoot\reports\audit_$datum.html"
+    $befunde | ConvertTo-Html -Title "AD-Audit-Bericht" -PreContent $kopf | Out-File (Join-Path $reportsOrdner "audit_$datum.html")
 }
 else {
     # Schicker Bericht: mit Design und farbigen Risiko-Badges
@@ -119,10 +120,10 @@ else {
     $html = $html -replace '<td>Hoch</td>',    '<td><span class="badge hoch">Hoch</span></td>'
     $html = $html -replace '<td>Mittel</td>',  '<td><span class="badge mittel">Mittel</span></td>'
     $html = $html -replace '<td>Niedrig</td>', '<td><span class="badge niedrig">Niedrig</span></td>'
-    $html | Out-File "$PSScriptRoot\reports\audit_$datum.html"
+    $html | Out-File (Join-Path $reportsOrdner "audit_$datum.html")
 }
 
-Write-Host ("Bericht gespeichert in reports\audit_{0} (.csv / .html): {1} Befunde" -f $datum, $befunde.Count)
+Write-Host ("Bericht gespeichert in {0} (.csv / .html): {1} Befunde" -f (Join-Path $reportsOrdner "audit_$datum"), $befunde.Count)
 
 # Exit-Code fuer automatische Aufrufe: 1, wenn ein Skript fehlgeschlagen ist
 if ($fehler -gt 0) { exit 1 }

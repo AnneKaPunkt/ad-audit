@@ -12,7 +12,7 @@ BeforeAll {
 Describe 'Skript 1 - Benutzerkonten (Testmodus)' {
 
     BeforeAll {
-        $befunde = @(& "$root\scripts\Skript1-Benutzerkonten.ps1" -Testmodus)
+        $befunde = @(& "$root/scripts/Skript1-Benutzerkonten.ps1" -Testmodus)
     }
 
     It 'liefert Befunde im gemeinsamen Format' {
@@ -52,7 +52,7 @@ Describe 'Skript 1 - Benutzerkonten (Testmodus)' {
     }
 
     It 'meldet S-Inactive nicht unter der Schwelle' {
-        $ohne = @(& "$root\scripts\Skript1-Benutzerkonten.ps1" -Testmodus -InaktivSchwelle 30)
+        $ohne = @(& "$root/scripts/Skript1-Benutzerkonten.ps1" -Testmodus -InaktivSchwelle 30)
         @($ohne | Where-Object { $_.PingCastleRegel -eq 'S-Inactive' }).Count | Should -Be 0
     }
 
@@ -64,7 +64,7 @@ Describe 'Skript 1 - Benutzerkonten (Testmodus)' {
 Describe 'Skript 2 - Privilegierte Gruppen (Testmodus)' {
 
     BeforeAll {
-        $befunde = @(& "$root\scripts\Skript2-PrivilegierteGruppen.ps1" -Testmodus)
+        $befunde = @(& "$root/scripts/Skript2-PrivilegierteGruppen.ps1" -Testmodus)
     }
 
     It 'liefert Befunde im gemeinsamen Format' {
@@ -105,7 +105,7 @@ Describe 'Run-Audit (Testmodus)' {
     BeforeAll {
         $reports = Join-Path $root 'reports'
         $vorher  = @(Get-ChildItem $reports -Filter 'audit_*' -ErrorAction SilentlyContinue | ForEach-Object FullName)
-        & "$root\Run-Audit.ps1" -Testmodus | Out-Null
+        & "$root/Run-Audit.ps1" -Testmodus | Out-Null
         $neu = @(Get-ChildItem $reports -Filter 'audit_*' | Where-Object { $vorher -notcontains $_.FullName })
     }
 
@@ -138,7 +138,7 @@ Describe 'Run-Audit (Fehlerbehandlung)' {
         $reports = Join-Path $root 'reports'
         $vorher  = @(Get-ChildItem $reports -Filter 'audit_*' -ErrorAction SilentlyContinue | ForEach-Object FullName)
         # Absichtlich ein Server, den es nicht gibt: beide Skripte muessen scheitern
-        & "$root\Run-Audit.ps1" -Server 'gibt-es-nicht.invalid' 3>$null 2>$null | Out-Null
+        & "$root/Run-Audit.ps1" -Server 'gibt-es-nicht.invalid' 3>$null 2>$null | Out-Null
         $exitCode = $LASTEXITCODE
         $neu = @(Get-ChildItem $reports -Filter 'audit_*' | Where-Object { $vorher -notcontains $_.FullName })
     }
@@ -164,7 +164,7 @@ Describe 'Run-Audit (Fehlerbehandlung)' {
 Describe 'Compare-PingCastle (Testmodus)' {
 
     BeforeAll {
-        $vergleich = @(& "$root\Compare-PingCastle.ps1" -Testmodus 6>$null)
+        $vergleich = @(& "$root/Compare-PingCastle.ps1" -Testmodus 6>$null)
     }
 
     It 'vergleicht alle 11 abgedeckten Regeln' {
