@@ -12,8 +12,6 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 | `scripts/Skript2-PrivilegierteGruppen.ps1` | Privilegierte Gruppen (P-ServiceDomainAdmin, P-SchemaAdmin, P-OperatorsEmpty, verschachtelte Gruppen) | Anne |
 | `scripts/Skript3-Kerberoasting-Delegation.ps1` | optional | offen |
 
-Die Dateinamen von Anne bitte beim Hochladen anpassen, falls sie anders heißen.
-
 ## Ausgabeformat
 
 Jedes Skript gibt seine Befunde als `[PSCustomObject]` mit diesen Feldern aus:
