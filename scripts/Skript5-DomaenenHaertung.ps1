@@ -11,9 +11,9 @@
       A-DsHeuristicsAllowAnonNSPI          dsHeuristics Zeichen 8 ungleich 0: anonymes NSPI         (5 Punkte)
       A-DsHeuristicsDoNotVerifyUniqueness  dsHeuristics Zeichen 21 ungleich 0: keine UPN/SPN-Pruefung (5 Punkte)
 
-    Quellen:
-      - Papierkorb: CN=Recycle Bin Feature,CN=Optional Features,... (msDS-EnabledFeatureBL)
-      - LAPS: Schema-Attribute ms-Mcs-AdmPwd (Legacy LAPS) und msLAPS-Password (Windows LAPS)
+    Quellen (wie PingCastle, HealthcheckAnalyzer.cs und LAPSAnalyzer.cs):
+      - Papierkorb: msDS-EnabledFeature am Objekt CN=Partitions,<Configuration>
+      - LAPS: Schema-Objekte mit name=ms-*-AdmPwd (Legacy LAPS) oder name=ms-LAPS-Password (Windows LAPS)
       - dsHeuristics: CN=Directory Service,CN=Windows NT,CN=Services,<Configuration>
 
     Ausgabe: [PSCustomObject] mit Check, Objekt, Risiko, Beschreibung, PingCastleRegel.
@@ -59,19 +59,18 @@ function New-LdapEintrag {
     }
 }
 
-# Liest ein Attribut eines Objekts. Gibt $null zurueck, wenn es das Objekt oder Attribut nicht gibt.
+# Sucht unter $Pfad (Bereich Base oder OneLevel) und gibt die Werte von $Attribut zurueck.
+# Gibt es kein passendes Objekt, kommt $null zurueck, ohne Fehler.
+# Ein Fehler beim Verbinden (DC nicht erreichbar, Zugriff verweigert) wird weitergereicht.
 function Get-LdapWert {
-    param([string]$Pfad, [string]$Attribut)
-    try {
-        $eintrag = New-LdapEintrag $Pfad
-        $werte = $eintrag.Properties[$Attribut]
-        if ($werte -and $werte.Count -gt 0) { return @($werte) }
-        return $null
-    } catch [System.Runtime.InteropServices.COMException] {
-        # 0x80072030 = Objekt existiert nicht
-        if ($_.Exception.ErrorCode -eq -2147016656) { return $null }
-        throw
-    }
+    param([string]$Pfad, [string]$Attribut, [string]$Filter = '(objectClass=*)', [string]$Bereich = 'Base')
+    $suche = New-Object System.DirectoryServices.DirectorySearcher((New-LdapEintrag $Pfad))
+    $suche.Filter      = $Filter
+    $suche.SearchScope = $Bereich
+    [void]$suche.PropertiesToLoad.Add($Attribut)
+    $treffer = $suche.FindOne()
+    if ($treffer -and $treffer.Properties[$Attribut].Count -gt 0) { return @($treffer.Properties[$Attribut]) }
+    return $null
 }
 
 # --- Daten holen ----------------------------------------------------------------
@@ -95,14 +94,16 @@ else {
 
     $dsDn = "CN=Directory Service,CN=Windows NT,CN=Services,$configDn"
 
-    $papierkorb = Get-LdapWert "CN=Recycle Bin Feature,CN=Optional Features,$dsDn" 'msDS-EnabledFeatureBL'
-    $legacy     = Get-LdapWert "CN=ms-Mcs-AdmPwd,$schemaDn" 'lDAPDisplayName'
-    $neu        = Get-LdapWert "CN=ms-LAPS-Password,$schemaDn" 'lDAPDisplayName'
+    $features   = Get-LdapWert "CN=Partitions,$configDn" 'msDS-EnabledFeature'
+    $papierkorb = @($features | Where-Object { [string]$_ -like 'CN=Recycle Bin Feature,*' }).Count -gt 0
+    # Legacy LAPS: PingCastle sucht ms-*-AdmPwd, weil manche Installationen den Namen angepasst haben
+    $legacy     = Get-LdapWert $schemaDn 'name' '(name=ms-*-AdmPwd)' 'OneLevel'
+    $neu        = Get-LdapWert $schemaDn 'name' '(name=ms-LAPS-Password)' 'OneLevel'
     $heuristik  = Get-LdapWert $dsDn 'dSHeuristics'
 
     $daten = [PSCustomObject]@{
         Forest          = ($configDn -replace '^CN=Configuration,DC=', '' -replace ',DC=', '.')
-        PapierkorbAktiv = [bool]$papierkorb
+        PapierkorbAktiv = $papierkorb
         LegacyLaps      = [bool]$legacy
         WindowsLaps     = [bool]$neu
         DsHeuristics    = if ($heuristik) { [string]$heuristik[0] } else { '' }
