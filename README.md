@@ -33,14 +33,14 @@ Details: `docs/Vergleich-PingCastle-Skript1.md` und `docs/Vergleich-PingCastle.m
 
 ## Echter Test gegen die AD (ein Befehl)
 
-Auf einem Windows-Rechner in der Domaene (oder mit `-Server` und `-Credential` von aussen):
+Auf einem Windows-Rechner in der Domäne (oder mit `-Server` und `-Credential` von außen):
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass -Force
 .\Start-Vergleichstest.ps1
 ```
 
-Das Skript prueft die Verbindung zum DC, startet Run-Audit, laedt PingCastle bei Bedarf von GitHub, startet den Healthcheck und vergleicht beides. Alle Ergebnisse landen in `reports\` und werden nicht ins Repo uebernommen.
+Das Skript prüft die Verbindung zum DC, startet Run-Audit, lädt PingCastle bei Bedarf von GitHub, startet den Healthcheck und vergleicht beides. Alle Ergebnisse landen in `reports\` und werden nicht ins Repo übernommen.
 
 ## Ausgabeformat
 
