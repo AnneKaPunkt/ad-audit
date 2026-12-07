@@ -152,7 +152,7 @@ $aktiv = @($konten | Where-Object { -not ($_.UAC -band $UAC_ACCOUNTDISABLE) })
 Write-Verbose ("{0} Konten gesamt, {1} aktiviert." -f @($konten).Count, $aktiv.Count)
 
 $grenze = (Get-Date).AddDays(-$InaktivTage)
-$inaktiv = @()
+$inaktiv = New-Object System.Collections.Generic.List[object]
 
 foreach ($k in $aktiv) {
 
@@ -194,7 +194,7 @@ foreach ($k in $aktiv) {
 
     # Inaktiv: letzte Anmeldung vor der Grenze, oder nie angemeldet und vor der Grenze erstellt
     $letzte = if ($k.LastLogon) { $k.LastLogon } else { $k.Created }
-    if ($letzte -lt $grenze) { $inaktiv += $k }
+    if ($letzte -lt $grenze) { $inaktiv.Add($k) }
 }
 
 if ($inaktiv.Count -ge $InaktivSchwelle) {

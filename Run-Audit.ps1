@@ -23,8 +23,50 @@ if ($Credential) {
 }
 
 # 1. Befunde von Skript 1 und Skript 2 auffangen
-$befunde  = @( & "$PSScriptRoot\scripts\Skript1-Benutzerkonten.ps1" @adParameter -Testmodus:$Testmodus )
-$befunde += @( & "$PSScriptRoot\scripts\Skript2-PrivilegierteGruppen.ps1" @adParameter -Testmodus:$Testmodus )
+#    Jedes Skript laeuft fuer sich. Bricht eines ab, kommt eine Fehlerzeile
+#    in den Bericht und die anderen Skripte laufen trotzdem weiter.
+$skripte = @(
+    'Skript1-Benutzerkonten.ps1'
+    'Skript2-PrivilegierteGruppen.ps1'
+)
+$befunde = New-Object System.Collections.Generic.List[object]
+$fehler  = 0
+
+foreach ($skript in $skripte) {
+    $pfad = Join-Path $PSScriptRoot "scripts\$skript"
+    try {
+        $ergebnis = & $pfad @adParameter -Testmodus:$Testmodus
+        foreach ($b in @($ergebnis)) {
+            if ($null -ne $b) { $befunde.Add($b) }
+        }
+    }
+    catch {
+        $fehler++
+        Write-Warning "$skript ist fehlgeschlagen: $($_.Exception.Message)"
+        $befunde.Add([PSCustomObject]@{
+            Check           = 'Fehler'
+            Objekt          = $skript
+            Risiko          = 'Fehler'
+            Beschreibung    = "Skript konnte nicht ausgefuehrt werden: $($_.Exception.Message)"
+            PingCastleRegel = '-'
+        })
+    }
+}
+
+# Kopfzeile fuer den HTML-Bericht: Domaene, Datum, Anzahl nach Risiko
+$domaene = if ($Testmodus) { 'Testmodus (Dummy-Daten)' }
+           elseif ($Server) { $Server }
+           elseif ($env:USERDNSDOMAIN) { $env:USERDNSDOMAIN }
+           else { 'unbekannt' }
+$anzahl = @{}
+foreach ($stufe in 'Hoch', 'Mittel', 'Niedrig', 'Fehler') {
+    $anzahl[$stufe] = @($befunde | Where-Object { $_.Risiko -eq $stufe }).Count
+}
+$kopf = "<h1>AD-Audit-Bericht</h1>" +
+        "<p>Domaene: $([System.Net.WebUtility]::HtmlEncode($domaene)) | Erstellt am $(Get-Date -Format 'dd.MM.yyyy HH:mm')</p>" +
+        "<p>$($befunde.Count) Befunde: Hoch $($anzahl['Hoch']), Mittel $($anzahl['Mittel']), Niedrig $($anzahl['Niedrig'])"
+if ($fehler -gt 0) { $kopf += ", Fehler $fehler" }
+$kopf += "</p>"
 
 # 2. Ordner reports anlegen
 New-Item -ItemType Directory -Path "$PSScriptRoot\reports" -Force | Out-Null
@@ -65,13 +107,18 @@ $style = @'
 
 if ($Einfach) {
     # Schlichter Bericht: nur Ueberschrift und Tabelle, ohne Design
-    $befunde | ConvertTo-Html -Title "AD-Audit-Bericht" -PreContent "<h1>AD-Audit-Bericht</h1><p>Erstellt am $(Get-Date -Format 'dd.MM.yyyy HH:mm')</p>" | Out-File "$PSScriptRoot\reports\audit_$datum.html"
+    $befunde | ConvertTo-Html -Title "AD-Audit-Bericht" -PreContent $kopf | Out-File "$PSScriptRoot\reports\audit_$datum.html"
 }
 else {
     # Schicker Bericht: mit Design und farbigen Risiko-Badges
-    $html = $befunde | ConvertTo-Html -Head $style -PreContent "<h1>AD-Audit-Bericht</h1><p>Erstellt am $(Get-Date -Format 'dd.MM.yyyy HH:mm')</p>"
+    $html = $befunde | ConvertTo-Html -Head $style -PreContent $kopf
     $html = $html -replace '<td>Hoch</td>',    '<td><span class="badge hoch">Hoch</span></td>'
     $html = $html -replace '<td>Mittel</td>',  '<td><span class="badge mittel">Mittel</span></td>'
     $html = $html -replace '<td>Niedrig</td>', '<td><span class="badge niedrig">Niedrig</span></td>'
     $html | Out-File "$PSScriptRoot\reports\audit_$datum.html"
 }
+
+Write-Host ("Bericht gespeichert in reports\audit_{0} (.csv / .html): {1} Befunde" -f $datum, $befunde.Count)
+
+# Exit-Code fuer automatische Aufrufe: 1, wenn ein Skript fehlgeschlagen ist
+if ($fehler -gt 0) { exit 1 }

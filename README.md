@@ -1,5 +1,7 @@
 # AD-Audit mit PowerShell
 
+[![Tests](https://github.com/Elahe-Musawi/ad-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/Elahe-Musawi/ad-audit/actions/workflows/tests.yml)
+
 Schlanke, portable PowerShell-Skripte, die ein Active Directory nur lesend prüfen. Die Checks orientieren sich an PingCastle.
 Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben Befunde liefern wie PingCastle.
 
@@ -12,6 +14,8 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 | `scripts/Skript2-PrivilegierteGruppen.ps1` | Privilegierte Gruppen (P-ServiceDomainAdmin, P-SchemaAdmin, P-OperatorsEmpty, verschachtelte Gruppen) | Anne |
 | `scripts/Skript3-Kerberoasting-Delegation.ps1` | optional | offen |
 | `Compare-PingCastle.ps1` | Vergleicht die Befunde automatisch mit dem XML-Bericht von PingCastle | Elahe |
+| `tests/AdAudit.Tests.ps1` | Automatische Tests (Pester) im Testmodus | Elahe |
+| `.github/workflows/tests.yml` | Startet bei jedem Push PSScriptAnalyzer und die Tests in PowerShell 5.1 und 7 | Elahe |
 
 ## Vergleich mit PingCastle
 
@@ -52,3 +56,25 @@ Windows PowerShell 5.1 oder PowerShell 7.
 
 - Skript 1 braucht kein RSAT, es fragt das AD direkt per LDAP ab.
 - Skript 2 braucht das ActiveDirectory-Modul (RSAT).
+
+## Tests
+
+Die Tests laufen im Testmodus mit Dummy-Daten und brauchen kein AD.
+
+```powershell
+Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -SkipPublisherCheck   # einmalig
+Invoke-Pester .\tests -Output Detailed
+```
+
+Geprüft wird unter anderem:
+
+- Alle Skripte liefern das gemeinsame Format (Check, Objekt, Risiko, Beschreibung, PingCastleRegel).
+- Jede Regel von Skript 1 und 2 erkennt ihren Testfall, deaktivierte und unauffällige Konten werden nicht gemeldet.
+- Run-Audit erstellt CSV und HTML. Fällt ein Skript aus, steht eine Fehlerzeile im Bericht und der Exit-Code ist 1.
+- Compare-PingCastle erkennt Übereinstimmungen und Abweichungen.
+
+Bei jedem Push laufen PSScriptAnalyzer und die Tests automatisch auf GitHub (Reiter „Actions“), in Windows PowerShell 5.1 und PowerShell 7.
+
+## Fehlerbehandlung
+
+Run-Audit führt jedes Skript einzeln aus. Bricht ein Skript ab (z. B. DC nicht erreichbar), laufen die anderen weiter. Der Bericht enthält dann eine Zeile mit Risiko „Fehler“, und Run-Audit endet mit Exit-Code 1.

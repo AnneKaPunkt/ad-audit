@@ -1,0 +1,49 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Tests (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]   # Windows PowerShell 5.1 und PowerShell 7
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pester und PSScriptAnalyzer installieren
+        shell: ${{ matrix.shell }}
+        run: |
+          if ($PSVersionTable.PSVersion.Major -lt 6) {
+            Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser | Out-Null
+          }
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -MinimumVersion 5.5.0 -Force -SkipPublisherCheck -Scope CurrentUser
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+
+      - name: Codequalitaet (PSScriptAnalyzer)
+        shell: ${{ matrix.shell }}
+        run: |
+          $ergebnis = @(Invoke-ScriptAnalyzer -Path . -Recurse)
+          $ergebnis | Sort-Object Severity, ScriptName, Line |
+            Format-Table Severity, ScriptName, Line, RuleName, Message -AutoSize -Wrap |
+            Out-String -Width 250 | Write-Host
+          $fehler = @($ergebnis | Where-Object Severity -eq 'Error')
+          if ($fehler.Count -gt 0) { throw "PSScriptAnalyzer: $($fehler.Count) Fehler gefunden" }
+          Write-Host "PSScriptAnalyzer: keine Fehler ($($ergebnis.Count) Hinweise/Warnungen)"
+
+      - name: Tests (Pester)
+        shell: ${{ matrix.shell }}
+        run: |
+          Import-Module Pester -MinimumVersion 5.5.0
+          $config = New-PesterConfiguration
+          $config.Run.Path = './tests'
+          $config.Run.Exit = $true
+          $config.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $config
