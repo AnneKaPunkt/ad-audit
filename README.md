@@ -11,6 +11,20 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 | `scripts/Skript1-Benutzerkonten.ps1` | Benutzerkonten (S-PwdNeverExpires, S-PwdNotRequired, S-Reversible, S-DesEnabled, S-NoPreAuth, S-PrimaryGroup, S-Inactive) | Elahe |
 | `scripts/Skript2-PrivilegierteGruppen.ps1` | Privilegierte Gruppen (P-ServiceDomainAdmin, P-SchemaAdmin, P-OperatorsEmpty, verschachtelte Gruppen) | Anne |
 | `scripts/Skript3-Kerberoasting-Delegation.ps1` | optional | offen |
+| `Compare-PingCastle.ps1` | Vergleicht die Befunde automatisch mit dem XML-Bericht von PingCastle | Elahe |
+
+## Vergleich mit PingCastle
+
+```powershell
+# Ausprobieren mit Dummy-Daten und Beispiel-Bericht
+.\Compare-PingCastle.ps1 -Testmodus | Format-Table
+
+# Gegen die Test-AD, Ergebnis als CSV/HTML in reports\
+.\Compare-PingCastle.ps1 -PingCastleXml .\ad_hc_<domäne>.xml -Server <DC> -Credential (Get-Credential) -Export
+```
+
+Für jede Regel, die unsere Skripte prüfen, zeigt das Skript: Übereinstimmung, Nur PingCastle oder Nur Skript.
+Details: `docs/Vergleich-PingCastle-Skript1.md` und `docs/Vergleich-PingCastle.md`.
 
 ## Ausgabeformat
 
