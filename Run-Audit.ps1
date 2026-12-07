@@ -1,8 +1,26 @@
-# Run-Audit.ps1
-# Startet alle Pruef-Skripte und speichert den Bericht in reports\
-#
-# Aufruf mit Dummy-Daten:  .\Run-Audit.ps1 -Testmodus
+<#
+.SYNOPSIS
+    Startet alle Pruef-Skripte und speichert den Bericht als CSV und HTML in reports\.
 
+.PARAMETER Testmodus
+    Alle Skripte laufen mit Dummy-Daten, ohne AD.
+
+.PARAMETER Server
+    DC oder Domaene, wird an alle Skripte weitergereicht.
+
+.PARAMETER Credential
+    Anmeldedaten, werden an alle Skripte weitergereicht.
+
+.PARAMETER Einfach
+    Schlichter HTML-Bericht ohne Design (z. B. zum Ausdrucken).
+
+.EXAMPLE
+    .\Run-Audit.ps1 -Testmodus
+
+.EXAMPLE
+    .\Run-Audit.ps1 -Server dc01.example.local -Credential (Get-Credential)
+#>
+[CmdletBinding()]
 param(
     [switch]$Einfach,
     [switch]$Testmodus,
@@ -87,6 +105,7 @@ $befunde | Export-Csv -Path (Join-Path $reportsOrdner "audit_$datum.csv") @csvPa
 
 # 5. Befunde als HTML speichern
 $style = @'
+<meta charset="utf-8">
 <title>AD-Audit-Bericht</title>
 <style>
   body  { font-family: "Segoe UI", Arial, sans-serif; color: #eadbc3; margin: 0; padding: 48px;
@@ -114,7 +133,7 @@ $style = @'
 
 if ($Einfach) {
     # Schlichter Bericht: nur Ueberschrift und Tabelle, ohne Design
-    $befunde | ConvertTo-Html -Title "AD-Audit-Bericht" -PreContent $kopf | Out-File (Join-Path $reportsOrdner "audit_$datum.html")
+    $befunde | ConvertTo-Html -Head '<meta charset="utf-8"><title>AD-Audit-Bericht</title>' -PreContent $kopf | Out-File (Join-Path $reportsOrdner "audit_$datum.html") -Encoding utf8
 }
 else {
     # Schicker Bericht: mit Design und farbigen Risiko-Badges
@@ -122,7 +141,7 @@ else {
     $html = $html -replace '<td>Hoch</td>',    '<td><span class="badge hoch">Hoch</span></td>'
     $html = $html -replace '<td>Mittel</td>',  '<td><span class="badge mittel">Mittel</span></td>'
     $html = $html -replace '<td>Niedrig</td>', '<td><span class="badge niedrig">Niedrig</span></td>'
-    $html | Out-File (Join-Path $reportsOrdner "audit_$datum.html")
+    $html | Out-File (Join-Path $reportsOrdner "audit_$datum.html") -Encoding utf8
 }
 
 Write-Host ("Bericht gespeichert in {0} (.csv / .html): {1} Befunde" -f (Join-Path $reportsOrdner "audit_$datum"), $befunde.Count)
