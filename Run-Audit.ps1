@@ -75,8 +75,12 @@ New-Item -ItemType Directory -Path "$PSScriptRoot\reports" -Force | Out-Null
 $datum = Get-Date -Format "yyyy-MM-dd_HH-mm"
 
 # 4. Befunde als CSV speichern
-$encoding = if ($PSVersionTable.PSVersion.Major -ge 6) { 'utf8BOM' } else { 'UTF8' }
-$befunde | Export-Csv -Path "$PSScriptRoot\reports\audit_$datum.csv" -NoTypeInformation -Encoding $encoding -Delimiter ';'
+# PowerShell 7: utf8BOM, -NoTypeInformation ist dort veraltet (Warnung).
+# Windows PowerShell 5.1: UTF8 (mit BOM), -NoTypeInformation noetig.
+$csvParameter = @{ Delimiter = ';' }
+if ($PSVersionTable.PSVersion.Major -ge 6) { $csvParameter['Encoding'] = 'utf8BOM' }
+else { $csvParameter['Encoding'] = 'UTF8'; $csvParameter['NoTypeInformation'] = $true }
+$befunde | Export-Csv -Path "$PSScriptRoot\reports\audit_$datum.csv" @csvParameter
 
 # 5. Befunde als HTML speichern
 $style = @'

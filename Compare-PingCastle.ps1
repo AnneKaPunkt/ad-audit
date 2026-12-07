@@ -144,9 +144,13 @@ if ($Export) {
     $ordner = Join-Path $PSScriptRoot 'reports'
     New-Item -ItemType Directory -Path $ordner -Force | Out-Null
     $datum    = Get-Date -Format 'yyyy-MM-dd_HH-mm'
-    $encoding = if ($PSVersionTable.PSVersion.Major -ge 6) { 'utf8BOM' } else { 'UTF8' }
+    # PowerShell 7: utf8BOM, -NoTypeInformation ist dort veraltet (Warnung).
+    # Windows PowerShell 5.1: UTF8 (mit BOM), -NoTypeInformation noetig.
+    $csvParameter = @{ Delimiter = ';' }
+    if ($PSVersionTable.PSVersion.Major -ge 6) { $csvParameter['Encoding'] = 'utf8BOM' }
+    else { $csvParameter['Encoding'] = 'UTF8'; $csvParameter['NoTypeInformation'] = $true }
 
-    $ergebnis | Export-Csv -Path (Join-Path $ordner "vergleich_$datum.csv") -NoTypeInformation -Encoding $encoding -Delimiter ';'
+    $ergebnis | Export-Csv -Path (Join-Path $ordner "vergleich_$datum.csv") @csvParameter
 
     $style = @'
 <style>
