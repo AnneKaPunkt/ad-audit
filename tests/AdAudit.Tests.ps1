@@ -28,7 +28,9 @@ Describe 'Skript 1 - Benutzerkonten (Testmodus)' {
         @{ Regel = 'S-PwdNotRequired';  Objekt = 'test.user' }
         @{ Regel = 'S-Reversible';      Objekt = 'legacy.app' }
         @{ Regel = 'S-DesEnabled';      Objekt = 'old.unix' }
+        @{ Regel = 'S-DesEnabled';      Objekt = 'WS01$' }
         @{ Regel = 'S-NoPreAuth';       Objekt = 'brandon' }
+        @{ Regel = 'S-NoPreAuth';       Objekt = 'ex.admin' }
         @{ Regel = 'S-NoPreAuthAdmin';  Objekt = 'adm.noauth' }
         @{ Regel = 'S-PrimaryGroup';    Objekt = 'hidden.user' }
     ) {
@@ -45,19 +47,35 @@ Describe 'Skript 1 - Benutzerkonten (Testmodus)' {
 
     It 'meldet unauffaellige Konten nicht' {
         $befunde.Objekt | Should -Not -Contain 'normal.user'
+        $befunde.Objekt | Should -Not -Contain 'SRV01$'
     }
 
-    It 'meldet S-Inactive ab der Schwelle (26 inaktive Konten)' {
+    It 'ignoriert <Objekt> wie PingCastle (<Grund>)' -TestCases @(
+        @{ Objekt = 'ESSOS$';            Grund = 'Vertrauensstellung' }
+        @{ Objekt = 'svc_neu';           Grund = 'Passwort juenger als 30 Tage' }
+        @{ Objekt = 'HealthMailbox1a2b'; Grund = 'Exchange-HealthMailbox' }
+        @{ Objekt = 'SM_monitoring';     Grund = 'Exchange-Monitoring-Postfach' }
+        @{ Objekt = 'gmsa_web$';         Grund = 'gMSA mit primaryGroupID 515' }
+        @{ Objekt = 'Guest';             Grund = 'deaktiviertes Gastkonto' }
+    ) {
+        $befunde.Objekt | Should -Not -Contain $Objekt
+    }
+
+    It 'meldet S-Inactive ab 25 Prozent inaktiver Konten (26 von 42)' {
         @($befunde | Where-Object { $_.PingCastleRegel -eq 'S-Inactive' }).Count | Should -Be 26
     }
 
+    It 'zaehlt neue Konten ohne Anmeldung nicht als inaktiv' {
+        @($befunde | Where-Object { $_.PingCastleRegel -eq 'S-Inactive' }).Objekt | Should -Not -Contain 'neu.ohne.anmeldung'
+    }
+
     It 'meldet S-Inactive nicht unter der Schwelle' {
-        $ohne = @(& "$root/scripts/Skript1-Benutzerkonten.ps1" -Testmodus -InaktivSchwelle 30)
+        $ohne = @(& "$root/scripts/Skript1-Benutzerkonten.ps1" -Testmodus -InaktivProzent 70)
         @($ohne | Where-Object { $_.PingCastleRegel -eq 'S-Inactive' }).Count | Should -Be 0
     }
 
-    It 'liefert insgesamt 33 Befunde' {
-        $befunde.Count | Should -Be 33
+    It 'liefert insgesamt 35 Befunde' {
+        $befunde.Count | Should -Be 35
     }
 }
 
@@ -114,21 +132,30 @@ Describe 'Skript 4 - Passwort-Richtlinie und Standardkonten (Testmodus)' {
         }
     }
 
-    It 'meldet <Regel>' -TestCases @(
-        @{ Regel = 'A-MinPwdLen' }
-        @{ Regel = 'A-ReversiblePwd' }
-        @{ Regel = 'A-Guest' }
-        @{ Regel = 'A-Krbtgt' }
+    It 'meldet <Regel> fuer <Objekt>' -TestCases @(
+        @{ Regel = 'A-MinPwdLen';     Objekt = 'Default Domain Policy' }
+        @{ Regel = 'A-MinPwdLen';     Objekt = 'PSO:Dienstkonten' }
+        @{ Regel = 'A-ReversiblePwd'; Objekt = 'Alte Test-GPO' }
+        @{ Regel = 'A-Guest';         Objekt = 'Guest' }
+        @{ Regel = 'A-Krbtgt';        Objekt = 'krbtgt' }
     ) {
-        @($befunde | Where-Object { $_.PingCastleRegel -eq $Regel }).Count | Should -Be 1
+        @($befunde | Where-Object { $_.PingCastleRegel -eq $Regel -and $_.Objekt -eq $Objekt }).Count | Should -Be 1
+    }
+
+    It 'prueft A-MinPwdLen nur fuer verknuepfte GPOs' {
+        @($befunde | Where-Object { $_.PingCastleRegel -eq 'A-MinPwdLen' }).Objekt | Should -Not -Contain 'Alte Test-GPO'
+    }
+
+    It 'ignoriert deaktivierte GPOs' {
+        $befunde.Objekt | Should -Not -Contain 'Abgeschaltete GPO'
     }
 
     It 'nennt das Alter des krbtgt-Passworts' {
         ($befunde | Where-Object PingCastleRegel -eq 'A-Krbtgt').Beschreibung | Should -Match '400 Tagen'
     }
 
-    It 'liefert insgesamt 4 Befunde' {
-        $befunde.Count | Should -Be 4
+    It 'liefert insgesamt 5 Befunde' {
+        $befunde.Count | Should -Be 5
     }
 }
 
@@ -182,17 +209,17 @@ Describe 'Run-Audit (Testmodus)' {
         @($neu | Where-Object Extension -eq '.html').Count | Should -Be 1
     }
 
-    It 'schreibt alle 45 Befunde mit Semikolon in die CSV' {
+    It 'schreibt alle 48 Befunde mit Semikolon in die CSV' {
         $csv = $neu | Where-Object Extension -eq '.csv'
         $zeilen = @(Import-Csv $csv.FullName -Delimiter ';')
-        $zeilen.Count | Should -Be 45
+        $zeilen.Count | Should -Be 48
         @($zeilen[0].PSObject.Properties.Name) | Should -Be $felder
     }
 
     It 'hat eine Zusammenfassung im HTML-Bericht' {
         $html = Get-Content ($neu | Where-Object Extension -eq '.html').FullName -Raw
         $html | Should -Match 'Testmodus'
-        $html | Should -Match '45 Befunde'
+        $html | Should -Match '48 Befunde'
     }
 }
 
@@ -201,7 +228,7 @@ Describe 'Run-Audit (Fehlerbehandlung)' {
     BeforeAll {
         $reports = Join-Path $root 'reports'
         $vorher  = @(Get-ChildItem $reports -Filter 'audit_*' -ErrorAction SilentlyContinue | ForEach-Object FullName)
-        # Absichtlich ein Server, den es nicht gibt: beide Skripte muessen scheitern
+        # Absichtlich ein Server, den es nicht gibt: alle Skripte muessen scheitern
         & "$root/Run-Audit.ps1" -Server 'gibt-es-nicht.invalid' 3>$null 2>$null | Out-Null
         $exitCode = $LASTEXITCODE
         $neu = @(Get-ChildItem $reports -Filter 'audit_*' | Where-Object { $vorher -notcontains $_.FullName })
@@ -245,5 +272,38 @@ Describe 'Compare-PingCastle (Testmodus)' {
 
     It 'ignoriert Regeln, die unsere Skripte nicht pruefen' {
         $vergleich.Regel | Should -Not -Contain 'A-NotEnoughDC'
+    }
+
+    It 'trennt Uebereinstimmungen in "beide melden" und "beide melden nicht"' {
+        $text = & "$root/Compare-PingCastle.ps1" -Testmodus 6>&1 | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | Out-String
+        $text | Should -Match '19 von 20 geprueften Regeln stimmen ueberein \(18 melden beide, 1 meldet keiner\)'
+    }
+}
+
+Describe 'Compare-PingCastle (abgebrochenes Skript)' {
+
+    BeforeAll {
+        # CSV wie von Run-Audit, aber Skript 5 ist abgebrochen
+        $befunde = @(
+            & "$root/scripts/Skript1-Benutzerkonten.ps1" -Testmodus
+            & "$root/scripts/Skript2-PrivilegierteGruppen.ps1" -Testmodus
+            & "$root/scripts/Skript4-PasswortRichtlinie.ps1" -Testmodus
+            [PSCustomObject]@{ Check = 'Fehler'; Objekt = 'Skript5-DomaenenHaertung.ps1'; Risiko = 'Fehler'
+                               Beschreibung = 'DC nicht erreichbar'; PingCastleRegel = '-' }
+        )
+        $csv = Join-Path $TestDrive 'audit.csv'
+        $befunde | Export-Csv -Path $csv -Delimiter ';' -NoTypeInformation -Encoding UTF8
+        $vergleich = @(& "$root/Compare-PingCastle.ps1" -Testmodus -AuditCsv $csv 6>$null 3>$null)
+    }
+
+    It 'markiert die Regeln des abgebrochenen Skripts als "Nicht geprueft"' {
+        $offen = @($vergleich | Where-Object Ergebnis -eq 'Nicht geprueft')
+        $offen.Count | Should -Be 5
+        $offen.Regel | Should -Contain 'P-RecycleBin'
+        $offen.Regel | Should -Contain 'A-DsHeuristicsAllowAnonNSPI'
+    }
+
+    It 'zaehlt sie nicht als Uebereinstimmung' {
+        @($vergleich | Where-Object Ergebnis -eq 'Uebereinstimmung').Count | Should -Be 14
     }
 }

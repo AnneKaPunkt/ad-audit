@@ -16,7 +16,8 @@
    ```powershell
    .\Compare-PingCastle.ps1 -PingCastleXml .\ad_hc_<domäne>.xml -Server <DC> -Credential (Get-Credential) -Export
    ```
-   Das Skript führt Skript 1 und 2 aus, liest den PingCastle-Bericht und speichert eine Vergleichstabelle in `reports\`.
+   Das Skript führt alle Prüf-Skripte aus (1, 2, 4 und 5), liest den PingCastle-Bericht und speichert eine Vergleichstabelle in `reports\`.
+   Bricht ein Skript ab, stehen seine Regeln als „Nicht geprüft“ in der Tabelle und zählen nicht mit.
 4. Für jede Regel, die nicht übereinstimmt, im HTML-Bericht von PingCastle („Stale Objects“) nachsehen, welche Konten PingCastle nennt, und den Grund unten eintragen.
 
 ## Ergebnisse
@@ -27,14 +28,14 @@
 | S-Reversible | | | | |
 | S-DesEnabled | | | | |
 | S-NoPreAuth | | | | |
-| S-NoPreAuthAdmin | | | | Admins über adminCount=1, PingCastle nutzt eine eigene Admin-Liste |
+| S-NoPreAuthAdmin | | | | Admins über Mitgliedschaft in privilegierten Gruppen, wie PingCastle |
 | S-PrimaryGroup | | | | |
-| S-Inactive | | | | löst erst ab 25 inaktiven Konten aus |
+| S-Inactive | | | | löst erst ab 25 % inaktiver Konten aus |
 
 ## Mögliche Gründe für Abweichungen
 - PingCastle prüft nur aktivierte Konten. Das macht unser Skript genauso.
-- Inaktiv = mehr als 180 Tage ohne Anmeldung (lastLogonTimestamp). Das Attribut wird vom DC nur alle 9–14 Tage aktualisiert.
-- Für S-NoPreAuthAdmin erkennt unser Skript Admins über adminCount=1. PingCastle ermittelt Admins über die Mitgliedschaft in privilegierten Gruppen.
+- Inaktiv = seit 6 Monaten weder angemeldet (lastLogonTimestamp), noch Passwort geändert, noch erstellt. lastLogonTimestamp wird vom DC nur alle 9–14 Tage aktualisiert.
+- PingCastle läuft ein paar Minuten vor oder nach unseren Skripten. Konten, die genau an einer Grenze liegen (30 Tage, 6 Monate), können deshalb abweichen.
 
 ## Fazit
 (am Testtag eintragen)

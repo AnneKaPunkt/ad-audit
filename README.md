@@ -10,7 +10,7 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 | Datei | Inhalt | Verantwortlich |
 |---|---|---|
 | `Run-Audit.ps1` | Ruft die Skripte auf und speichert den Bericht als CSV und HTML in `reports\` | Anne |
-| `scripts/Skript1-Benutzerkonten.ps1` | Benutzerkonten (S-PwdNeverExpires, S-PwdNotRequired, S-Reversible, S-DesEnabled, S-NoPreAuth, S-PrimaryGroup, S-Inactive) | Elahe |
+| `scripts/Skript1-Benutzerkonten.ps1` | Benutzerkonten (S-PwdNeverExpires, S-PwdNotRequired, S-Reversible, S-DesEnabled, S-NoPreAuth, S-NoPreAuthAdmin, S-PrimaryGroup, S-Inactive) | Elahe |
 | `scripts/Skript2-PrivilegierteGruppen.ps1` | Privilegierte Gruppen (P-ServiceDomainAdmin, P-SchemaAdmin, P-OperatorsEmpty, verschachtelte Gruppen) | Anne |
 | `scripts/Skript3-Kerberoasting-Delegation.ps1` | Kerberoasting und Delegation (in Arbeit) | Anne |
 | `scripts/Skript4-PasswortRichtlinie.ps1` | Passwort-Richtlinie und Standardkonten (A-MinPwdLen, A-ReversiblePwd, A-Guest, A-Krbtgt) | Elahe |
@@ -30,7 +30,8 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 .\Compare-PingCastle.ps1 -PingCastleXml .\ad_hc_<domäne>.xml -Server <DC> -Credential (Get-Credential) -Export
 ```
 
-Für jede Regel, die unsere Skripte prüfen, zeigt das Skript: Übereinstimmung, Nur PingCastle oder Nur Skript.
+Für jede Regel, die unsere Skripte prüfen, zeigt das Skript: Übereinstimmung, Nur PingCastle, Nur Skript oder Nicht geprüft (wenn das zuständige Skript abgebrochen ist).
+Die Zusammenfassung trennt die Übereinstimmungen in „beide melden“ und „keiner meldet“, z. B. `19 von 20 geprüften Regeln stimmen überein (18 melden beide, 1 meldet keiner)`.
 Details: `docs/Vergleich-PingCastle-Skript1.md` und `docs/Vergleich-PingCastle.md`.
 
 ## Echter Test gegen die AD (ein Befehl)
@@ -42,7 +43,13 @@ Set-ExecutionPolicy -Scope Process Bypass -Force
 .\Start-Vergleichstest.ps1
 ```
 
-Das Skript prüft die Verbindung zum DC, startet Run-Audit, lädt PingCastle bei Bedarf von GitHub, startet den Healthcheck und vergleicht beides. Alle Ergebnisse landen in `reports\` und werden nicht ins Repo übernommen.
+Das Skript prüft die Verbindung zum DC, startet Run-Audit, lädt PingCastle bei Bedarf von GitHub, prüft die digitale Signatur von `PingCastle.exe`, startet den Healthcheck und vergleicht beides. Alle Ergebnisse landen in `reports\` und werden nicht ins Repo übernommen.
+
+Für wiederholbare Tests eine feste Version angeben, optional mit dem SHA256 der ZIP-Datei (er wird bei jedem Download angezeigt):
+
+```powershell
+.\Start-Vergleichstest.ps1 -PingCastleVersion 4.1.2.0 -PingCastleSha256 <Hash>
+```
 
 ## Ausgabeformat
 
@@ -70,6 +77,7 @@ Windows PowerShell 5.1 oder PowerShell 7.
 
 - Skript 1, 4 und 5 brauchen kein RSAT, sie fragen das AD direkt per LDAP ab.
 - Skript 2 braucht das ActiveDirectory-Modul (RSAT).
+- Skript 4 liest die Passwort-Richtlinien wie PingCastle aus den GPOs in SYSVOL. Ist SYSVOL nicht erreichbar, nimmt es die Werte am Domänen-Objekt und gibt eine Warnung aus.
 
 ## Tests
 
@@ -83,9 +91,10 @@ Invoke-Pester .\tests -Output Detailed
 Geprüft wird unter anderem:
 
 - Alle Skripte liefern das gemeinsame Format (Check, Objekt, Risiko, Beschreibung, PingCastleRegel).
-- Jede Regel von Skript 1 und 2 erkennt ihren Testfall, deaktivierte und unauffällige Konten werden nicht gemeldet.
+- Jede Regel von Skript 1, 2, 4 und 5 erkennt ihren Testfall, deaktivierte und unauffällige Konten werden nicht gemeldet.
+- Die Ausnahmen von PingCastle gelten auch bei uns (z. B. Vertrauensstellungs-Konten, gMSA, Exchange-Postfächer, unverknüpfte GPOs).
 - Run-Audit erstellt CSV und HTML. Fällt ein Skript aus, steht eine Fehlerzeile im Bericht und der Exit-Code ist 1.
-- Compare-PingCastle erkennt Übereinstimmungen und Abweichungen.
+- Compare-PingCastle erkennt Übereinstimmungen und Abweichungen und zählt Regeln eines abgebrochenen Skripts nicht mit.
 
 Bei jedem Push laufen PSScriptAnalyzer und die Tests automatisch auf GitHub (Reiter „Actions“), in Windows PowerShell 5.1 und PowerShell 7.
 
