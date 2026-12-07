@@ -1,16 +1,20 @@
 # Skript 1 – Benutzerkonten
 
-Prüft aktivierte Benutzerkonten nur lesend per LDAP. Es braucht kein RSAT bzw. kein ActiveDirectory-Modul.
+Prüft aktivierte Konten nur lesend per LDAP. Es braucht kein RSAT bzw. kein ActiveDirectory-Modul.
+Die Logik folgt dem PingCastle-Quellcode (`AccountDataProcessor.cs` und die Regeln `HeatlcheckRuleStaled*.cs`).
 
-| PingCastle-Regel | Prüfung | Löst aus bei |
+| PingCastle-Regel | Prüfung | Ausnahmen wie PingCastle |
 |---|---|---|
-| S-PwdNeverExpires | Passwort läuft nie ab (UAC 0x10000) | jedem Konto |
-| S-PwdNotRequired | Kein Passwort erforderlich (UAC 0x20) | jedem Konto |
-| S-Reversible | Umkehrbare Verschlüsselung (UAC 0x80) | jedem Konto |
-| S-DesEnabled | DES erlaubt (UAC 0x200000 oder DES-Bits in msDS-SupportedEncryptionTypes) | jedem Konto |
-| S-NoPreAuth / S-NoPreAuthAdmin | Keine Kerberos-Vorauthentifizierung (UAC 0x400000), Admin = adminCount 1 | jedem Konto |
-| S-PrimaryGroup | primaryGroupID nicht 513/514 | jedem Konto |
-| S-Inactive | > 180 Tage keine Anmeldung | erst ab 25 inaktiven Konten |
+| S-PwdNeverExpires | Passwort läuft nie ab (UAC 0x10000) | Passwort jünger als 30 Tage; HealthMailbox-Konten mit Passwort jünger als 40 Tage |
+| S-PwdNotRequired | Kein Passwort erforderlich (UAC 0x20) | Exchange-Postfächer unter „Monitoring Mailboxes“ |
+| S-Reversible | Umkehrbare Verschlüsselung (UAC 0x80) | – |
+| S-DesEnabled | DES erlaubt (UAC 0x200000 oder DES-Bits in msDS-SupportedEncryptionTypes) | – (Benutzer **und** Computer) |
+| S-NoPreAuth | Keine Kerberos-Vorauthentifizierung (UAC 0x400000) | Benutzer und Computer, ohne Admins |
+| S-NoPreAuthAdmin | dasselbe für Mitglieder privilegierter Gruppen | Admin = Mitglied (rekursiv oder über primaryGroupID) einer der 13 privilegierten Gruppen von PingCastle |
+| S-PrimaryGroup | primaryGroupID nicht 513/514 | Gastkonto; gMSA/MSA mit 515 |
+| S-Inactive | Aktiviert, aber seit 6 Monaten weder angemeldet, noch Passwort geändert, noch erstellt | löst erst aus, wenn mindestens 25 % aller Konten inaktiv sind und es mehr als 10 aktive Konten gibt |
+
+Vertrauensstellungs-Konten (Name endet auf `$`, UAC 0x800) werden wie bei PingCastle komplett ignoriert.
 
 ## Aufruf
 
@@ -36,5 +40,6 @@ Danach vergleicht man im PingCastle-Bericht unter „Stale Objects“ die S-Rege
 ## Hinweise
 
 - Wie PingCastle werden nur aktivierte Konten geprüft.
-- Admin-Konten werden über adminCount=1 erkannt. PingCastle nutzt eine eigene Admin-Liste, deshalb kann es bei S-NoPreAuthAdmin kleine Abweichungen geben.
+- Admin-Konten werden wie bei PingCastle über die Mitgliedschaft in privilegierten Gruppen erkannt, nicht über adminCount (das bleibt nach dem Entfernen aus einer Admin-Gruppe stehen).
+- S-Inactive ist bei PingCastle ein Prozentwert, keine feste Anzahl. Mit `-InaktivProzent` lässt sich die Schwelle ändern.
 - S-PwdNeverExpires gilt für alle Konten. P-ServiceDomainAdmin aus Skript 2 prüft nur Domain Admins. Das sind zwei getrennte PingCastle-Regeln, deshalb kann ein Admin-Konto in beiden Berichten auftauchen.
