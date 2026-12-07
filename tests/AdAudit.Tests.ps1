@@ -51,7 +51,7 @@ Describe 'Skript 1 - Benutzerkonten (Testmodus)' {
     }
 
     It 'ignoriert <Objekt> wie PingCastle (<Grund>)' -TestCases @(
-        @{ Objekt = 'ESSOS$';            Grund = 'Vertrauensstellung' }
+        @{ Objekt = 'PARTNER$';            Grund = 'Vertrauensstellung' }
         @{ Objekt = 'svc_neu';           Grund = 'Passwort juenger als 30 Tage' }
         @{ Objekt = 'HealthMailbox1a2b'; Grund = 'Exchange-HealthMailbox' }
         @{ Objekt = 'SM_monitoring';     Grund = 'Exchange-Monitoring-Postfach' }

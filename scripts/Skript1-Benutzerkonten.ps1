@@ -123,7 +123,7 @@ function Get-TestDaten {
         New-TestKonto 'HealthMailbox1a2b' -UAC (0x200 -bor $UAC_DONT_EXPIRE_PASSWORD) -PasswortTage 35     # Exchange-Ausnahme
         New-TestKonto 'test.user'         -UAC (0x200 -bor $UAC_PASSWD_NOTREQD)
         New-TestKonto 'SM_monitoring'     -UAC (0x200 -bor $UAC_PASSWD_NOTREQD) -Ou 'CN=Monitoring Mailboxes,CN=Microsoft Exchange System Objects'
-        New-TestKonto 'ESSOS$'            -UAC (0x20 -bor $UAC_INTERDOMAIN_TRUST)                         # Vertrauensstellung
+        New-TestKonto 'PARTNER$'            -UAC (0x20 -bor $UAC_INTERDOMAIN_TRUST)                         # Vertrauensstellung
         New-TestKonto 'legacy.app'        -UAC (0x200 -bor $UAC_ENCRYPTED_TEXT_PWD)
         New-TestKonto 'old.unix'          -UAC (0x200 -bor $UAC_USE_DES_KEY_ONLY)
         New-TestKonto 'brandon'           -UAC (0x200 -bor $UAC_DONT_REQ_PREAUTH)

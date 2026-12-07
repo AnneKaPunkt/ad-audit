@@ -64,7 +64,7 @@ Wie bei PingCastle:
 * Konten, deren primäre Gruppe die Admin-Gruppe ist (`primaryGroupID`), zählen als Mitglieder. Diese Mitgliedschaft steht nicht im Attribut `member` und wird sonst leicht übersehen.
 * Computer zählen nicht als Mitglieder.
 * Deaktivierte Konten zählen bei P-ServiceDomainAdmin mit.
-* Schema Admins und Enterprise Admins werden mit der SID der eigenen Domäne gesucht. In einer untergeordneten Domäne (z. B. `north.sevenkingdoms.local` in GOAD) gibt es sie nicht. Dann werden sie übersprungen, und P-SchemaAdmin wird dort nicht gemeldet (bei PingCastle auch nicht).
+* Schema Admins und Enterprise Admins werden mit der SID der eigenen Domäne gesucht. In einer untergeordneten Domäne (z. B. einer Child-Domain der Test-AD) gibt es sie nicht. Dann werden sie übersprungen, und P-SchemaAdmin wird dort nicht gemeldet (bei PingCastle auch nicht).
 
 Quelle für die Regeln: PingCastle-Quellcode (github.com/netwrix/pingcastle), Stand Dezember 2026.
 
