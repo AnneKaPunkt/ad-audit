@@ -1,12 +1,26 @@
-# 02-Privilegierte-Gruppen.ps1
+# Skript2-PrivilegierteGruppen.ps1
+# Aufruf von aussen gegen einen DC: .\scripts\Skript2-PrivilegierteGruppen.ps1 -Server <DC> -Credential (Get-Credential)
 # Prueft die privilegierten Gruppen im Active Directory.
 #
 # Aufruf mit Dummy-Daten (ohne AD):  .\scripts\02-Privilegierte-Gruppen.ps1 -Testmodus
 # Aufruf in der echten AD:           .\scripts\02-Privilegierte-Gruppen.ps1
 
 param(
-    [switch]$Testmodus
+    [switch]$Testmodus,
+    [string]$Server,
+    [pscredential]$Credential
 )
+# =====================================================================
+# Koffer fuer die AD-Befehle packen (Splatting)
+# Nur hineinlegen, was beim Aufruf angegeben wurde.
+# =====================================================================
+$adParameter = @{}
+if ($Server) {
+    $adParameter["Server"] = $Server
+}
+if ($Credential) {
+    $adParameter["Credential"] = $Credential
+}
 
 # =====================================================================
 # Vorbereitung: SID der Domaene und des Forests holen
@@ -18,8 +32,8 @@ if ($Testmodus) {
 }
 else {
     Import-Module ActiveDirectory
-    $domainSID = (Get-ADDomain).DomainSID.Value
-    $forestSID = (Get-ADDomain (Get-ADForest).RootDomain).DomainSID.Value
+    $domainSID = (Get-ADDomain @adParameter).DomainSID.Value
+    $forestSID = (Get-ADDomain @adParameter  (Get-ADForest @adParameter).RootDomain).DomainSID.Value
 }
 
 # Die vier privilegierten Gruppen mit ihrer SID
@@ -52,9 +66,9 @@ else {
     # Alle Benutzer in Domain Admins (auch aus verschachtelten Gruppen),
     # dann zu jedem Benutzer die Passwort-Eigenschaften nachladen
     $domainAdmins = @(
-        Get-ADGroupMember -Identity $gruppen["Domain Admins"] -Recursive |
+        Get-ADGroupMember @adParameter -Identity $gruppen["Domain Admins"] -Recursive |
             Where-Object objectClass -eq "user" |
-            Get-ADUser -Properties PasswordNeverExpires, PasswordLastSet
+            Get-ADUser @adParameter -Properties PasswordNeverExpires, PasswordLastSet
     )
 }
 
@@ -92,7 +106,7 @@ if ($Testmodus) {
 }
 else {
     $schemaAdmins = @(
-        Get-ADGroupMember -Identity $gruppen["Schema Admins"] -Recursive
+        Get-ADGroupMember @adParameter -Identity $gruppen["Schema Admins"] -Recursive
     )
 }
 
@@ -123,8 +137,8 @@ if ($Testmodus) {
 }
 else {
     $operatoren = @{
-        "Account Operators" = @( Get-ADGroupMember -Identity "S-1-5-32-548" -Recursive )
-        "Server Operators"  = @( Get-ADGroupMember -Identity "S-1-5-32-549" -Recursive )
+        "Account Operators" = @( Get-ADGroupMember @adParameter -Identity "S-1-5-32-548" -Recursive )
+        "Server Operators"  = @( Get-ADGroupMember @adParameter -Identity "S-1-5-32-549" -Recursive )
     }
 }
 
@@ -166,7 +180,7 @@ if ($Testmodus) {
 else {
     $direkteMitglieder = @{}
     foreach ($gruppe in $gruppen.Keys) {
-        $direkteMitglieder[$gruppe] = @( Get-ADGroupMember -Identity $gruppen[$gruppe] )
+        $direkteMitglieder[$gruppe] = @( Get-ADGroupMember @adParameter -Identity $gruppen[$gruppe] )
     }
 }
 

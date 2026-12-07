@@ -4,12 +4,27 @@
 # Aufruf mit Dummy-Daten:  .\Run-Audit.ps1 -Testmodus
 
 param(
+    [switch]$Einfach,
     [switch]$Testmodus,
-    [switch]$Einfach
+    [string]$Server,
+    [pscredential]$Credential
 )
 
-# 1. Befunde von Skript 2 auffangen
-$befunde = & "$PSScriptRoot\scripts\Skript2-PrivilegierteGruppen.ps1" -Testmodus:$Testmodus
+# =====================================================================
+# Koffer fuer die AD-Befehle packen (Splatting)
+# Nur hineinlegen, was beim Aufruf angegeben wurde.
+# =====================================================================
+$adParameter = @{}
+if ($Server) {
+    $adParameter["Server"] = $Server
+}
+if ($Credential) {
+    $adParameter["Credential"] = $Credential
+}
+
+# 1. Befunde von Skript 1 und Skript 2 auffangen
+$befunde  = @( & "$PSScriptRoot\scripts\Skript1-Benutzerkonten.ps1" @adParameter -Testmodus:$Testmodus )
+$befunde += @( & "$PSScriptRoot\scripts\Skript2-PrivilegierteGruppen.ps1" @adParameter -Testmodus:$Testmodus )
 
 # 2. Ordner reports anlegen
 New-Item -ItemType Directory -Path "$PSScriptRoot\reports" -Force | Out-Null
