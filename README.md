@@ -7,12 +7,12 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 
 | Datei | Inhalt | Verantwortlich |
 |---|---|---|
-| `Run-Audit.ps1` | Ruft die Skripte auf und speichert den Bericht als CSV und HTML in `reports\` | Anna |
+| `Run-Audit.ps1` | Ruft die Skripte auf und speichert den Bericht als CSV und HTML in `reports\` | Anne |
 | `scripts/Skript1-Benutzerkonten.ps1` | Benutzerkonten (S-PwdNeverExpires, S-PwdNotRequired, S-Reversible, S-DesEnabled, S-NoPreAuth, S-PrimaryGroup, S-Inactive) | Elahe |
-| `scripts/Skript2-PrivilegierteGruppen.ps1` | Privilegierte Gruppen (P-ServiceDomainAdmin, P-SchemaAdmin, P-OperatorsEmpty, verschachtelte Gruppen) | Anna |
+| `scripts/Skript2-PrivilegierteGruppen.ps1` | Privilegierte Gruppen (P-ServiceDomainAdmin, P-SchemaAdmin, P-OperatorsEmpty, verschachtelte Gruppen) | Anne |
 | `scripts/Skript3-Kerberoasting-Delegation.ps1` | optional | offen |
 
-Die Dateinamen von Anna bitte beim Hochladen anpassen, falls sie anders heißen.
+Die Dateinamen von Anne bitte beim Hochladen anpassen, falls sie anders heißen.
 
 ## Ausgabeformat
 
@@ -32,9 +32,11 @@ Die Skripte schreiben selbst keine Dateien, das übernimmt `Run-Audit.ps1`.
 
 ## Testumgebung
 
-Test-AD im Proxmox-Lab, Domäne `example.local`, DC `dc01.example.local`.
-Zugangsdaten stehen **nicht** im Repo.
+Test-AD im Proxmox-Lab. Server und Zugangsdaten stehen **nicht** im Repo.
 
 ## Voraussetzungen
 
-Windows PowerShell 5.1 oder PowerShell 7. RSAT bzw. das ActiveDirectory-Modul werden nicht benötigt.
+Windows PowerShell 5.1 oder PowerShell 7.
+
+- Skript 1 braucht kein RSAT, es fragt das AD direkt per LDAP ab.
+- Skript 2 braucht das ActiveDirectory-Modul (RSAT).
