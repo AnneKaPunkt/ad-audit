@@ -75,4 +75,8 @@ Test am 08.12.2026 in der Test-AD mit PingCastle 4.1.2.0 (`Start-Vergleichstest.
 
 **3 von 3 Regeln stimmen überein.**
 
+Der Test wurde am Abend mit der korrigierten Version wiederholt (nach einem Klammer-Fehler, durch den P-UnconstrainedDelegation im ersten Lauf nicht geprüft wurde). Diesmal lief der Vergleich automatisch mit `Compare-PingCastle.ps1`: **23 von 23 Regeln aller Skripte stimmen überein**. Der Domain Controller selbst hat uneingeschränkte Delegation und wird, wie bei PingCastle, richtig ausgenommen.
+
+Die Test-AD hat nur eine Domäne (keine Child-Domain, keine Vertrauensstellung). Ein Test in einer untergeordneten Domäne war deshalb nicht möglich.
+
 Quelle für die Regeln: PingCastle-Quellcode (github.com/netwrix/pingcastle), Dateien `HeatlcheckRulePrivilegedKerberoasting.cs`, `HeatlcheckRulePrivilegedUnconstrainedDelegation.cs` und `HeatlcheckRulePrivilegedDelegated.cs`, Stand Dezember 2026.
