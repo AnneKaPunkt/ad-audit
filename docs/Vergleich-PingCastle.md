@@ -4,7 +4,7 @@
 | | |
 |---|---|
 | Datum | 08.12.2026 |
-| PingCastle-Version | 4.1.2.0 (digitale Signatur und SHA256 der ZIP-Datei geprüft) |
+| PingCastle-Version | 4.1.2.0 (digitale Signatur geprüft, SHA256 in reports\pingcastle\download.txt notiert) |
 | Test-AD | Übungs-AD „GOAD“, Root-Domäne |
 | PowerShell-Version | Windows PowerShell 5.1 |
 | Getestet von | Anne |
