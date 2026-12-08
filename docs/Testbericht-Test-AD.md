@@ -110,7 +110,7 @@ Der Vergleich lief automatisch mit `Compare-PingCastle.ps1`.
 | Skript 3 | P-Delegated 5 = 5, P-Kerberoasting 0 = 0, P-UnconstrainedDelegation 0 = 0 |
 | Domain Controller | hat uneingeschränkte Delegation und wird wie bei PingCastle richtig ausgenommen |
 
-Damit ist P-UnconstrainedDelegation jetzt auch in der echten AD geprüft: Die Regel läuft, findet den DC und nimmt ihn aus.
+Mit dem korrigierten Skript läuft P-UnconstrainedDelegation in jedem Fall. In dieser AD hat nur der DC uneingeschränkte Delegation, und der wird wie bei PingCastle ausgenommen, deshalb melden beide 0.
 Details: `docs/Skript3-Kerberoasting-Delegation.md`.
 
 ## Nächste Schritte
