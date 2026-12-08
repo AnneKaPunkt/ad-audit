@@ -375,3 +375,35 @@ Write-Error 'Zugriff verweigert'
         @($vergleich | Where-Object { $_.Regel -eq 'A-DsHeuristicsAllowAnonNSPI' }).Ergebnis | Should -Be 'Nicht geprueft'
     }
 }
+
+Describe 'Run-Audit (Fehler ohne Abbruch)' {
+
+    BeforeAll {
+        # Kopie des Projekts, in der Skript 5 nur einen Fehler schreibt (wie "Zugriff verweigert"),
+        # aber nicht abbricht und keine Befunde liefert
+        $kopie = Join-Path $TestDrive 'projekt'
+        New-Item -ItemType Directory -Path (Join-Path $kopie 'scripts') -Force | Out-Null
+        Copy-Item (Join-Path $root 'Run-Audit.ps1') $kopie
+        Copy-Item (Join-Path $root 'scripts/*.ps1') (Join-Path $kopie 'scripts')
+        Set-Content -Path (Join-Path $kopie 'scripts/Skript5-DomaenenHaertung.ps1') -Value @'
+param([string]$Server, [pscredential]$Credential, [switch]$Testmodus)
+Write-Error 'Zugriff verweigert'
+'@
+        & (Join-Path $kopie 'Run-Audit.ps1') -Testmodus 6>$null 3>$null 2>$null | Out-Null
+        $exitCode = $LASTEXITCODE
+        $csv = Get-ChildItem (Join-Path $kopie 'reports') -Filter 'audit_*.csv' | Select-Object -First 1
+        $zeilen = @(Import-Csv $csv.FullName -Delimiter ';')
+    }
+
+    It 'schreibt fuer das Skript eine Fehlerzeile' {
+        @($zeilen | Where-Object { $_.Risiko -eq 'Fehler' -and $_.Objekt -eq 'Skript5-DomaenenHaertung.ps1' }).Count | Should -Be 1
+    }
+
+    It 'endet mit Exit-Code 1' {
+        $exitCode | Should -Be 1
+    }
+
+    It 'laesst die anderen Skripte weiterlaufen' {
+        @($zeilen | Where-Object { $_.PingCastleRegel -eq 'A-MinPwdLen' }).Count | Should -BeGreaterThan 0
+    }
+}

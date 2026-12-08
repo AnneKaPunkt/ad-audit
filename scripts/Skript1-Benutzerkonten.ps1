@@ -72,7 +72,7 @@ $PRIVILEGIERTE_GRUPPEN = @(
     'S-1-5-32-549'   # Server Operators
     'S-1-5-32-550'   # Print Operators
     'S-1-5-32-551'   # Backup Operators
-    'S-1-5-32-569'   # Certificate Service DCOM Access
+    'S-1-5-32-569'   # Cryptographic Operators
     'S-1-5-32-552'   # Replicator
     '512'            # Domain Admins
     '517'            # Cert Publishers
