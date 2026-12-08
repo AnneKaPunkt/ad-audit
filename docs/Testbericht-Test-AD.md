@@ -6,6 +6,8 @@
 Bei 7 Regeln melden beide Werkzeuge einen Befund, bei 16 Regeln melden beide keinen.
 Es gab keine Abweichung und kein abgebrochenes Skript.
 
+Der Test wurde am selben Tag zweimal unabhängig durchgeführt, von Elahe und von Anne (Abschnitt „Wiederholung“), beide Male mit 23 von 23.
+
 ## Testumgebung
 
 | | |
@@ -91,11 +93,26 @@ Das Datum des krbtgt-Passworts ist in `pwdLastSet` und in den Replikations-Metad
 * **16 der 23 Übereinstimmungen sind „beide melden nichts“.** Das zeigt, dass unsere Skripte in dieser AD keine
   Fehlalarme liefern. Ob sie diese Regeln auch erkennen, wenn das Problem vorhanden ist, zeigen die automatischen
   Tests im Testmodus (`tests/AdAudit.Tests.ps1`), nicht dieser Test.
-* **Nur die Root-Domäne.** Die Child-Domain und der zweite Wald der Test-AD sind noch nicht getestet.
-  Dort sind andere Ergebnisse zu erwarten, z. B. bei P-SchemaAdmin (Schema Admins gibt es nur in der Root-Domäne).
+* **Nur eine Domäne.** Die Test-AD hat nur eine Domäne (`(Get-ADForest).Domains` zeigt eine Domäne, `Get-ADTrust` ist leer).
+  Das Verhalten in einer Child-Domain (z. B. P-SchemaAdmin: Schema Admins gibt es nur in der Root-Domäne) und bei
+  Vertrauensstellungen ist deshalb nur mit den automatischen Tests im Testmodus geprüft, nicht in einer echten AD.
+
+## Wiederholung
+
+Anne hat den Test am Abend des 08.12.2026 in derselben Root-Domäne wiederholt, mit dem korrigierten Skript 3
+(vorher lag P-UnconstrainedDelegation durch einen Klammerfehler innerhalb der Schleife von P-Kerberoasting).
+Der Vergleich lief automatisch mit `Compare-PingCastle.ps1`.
+
+| | |
+|---|---|
+| Ergebnis | **23 von 23 Regeln stimmen überein** |
+| Skript 3 | P-Delegated 5 = 5, P-Kerberoasting 0 = 0, P-UnconstrainedDelegation 0 = 0 |
+| Domain Controller | hat uneingeschränkte Delegation und wird wie bei PingCastle richtig ausgenommen |
+
+Damit ist P-UnconstrainedDelegation jetzt auch in der echten AD geprüft: Die Regel läuft, findet den DC und nimmt ihn aus.
+Details: `docs/Skript3-Kerberoasting-Delegation.md`.
 
 ## Nächste Schritte
 
-1. Denselben Test in der Child-Domain mit `-Server` wiederholen.
-2. Denselben Test im zweiten Wald wiederholen.
-3. Für die 7 gemeldeten Regeln die Konten mit dem HTML-Bericht von PingCastle vergleichen.
+1. Für die 7 gemeldeten Regeln die Konten mit dem HTML-Bericht von PingCastle vergleichen.
+2. Bei einer Test-AD mit mehreren Domänen den Test in einer Child-Domain wiederholen.

@@ -115,8 +115,8 @@ Geprüft wird unter anderem:
 Echte Tests in der Test-AD (Root-Domäne, 08.12.2026):
 
 - Elahe: alle Skripte mit PingCastle 3.5.1.31, **23 von 23 Regeln stimmen überein** (`docs/Testbericht-Test-AD.md`).
-- Anne: mit `Start-Vergleichstest.ps1` und PingCastle 4.1.2.0, Skript 3: **3 von 3 Regeln stimmen überein** (`docs/Skript3-Kerberoasting-Delegation.md`).
-- Offen: Test in der Child-Domain.
+- Anne: zuerst mit `Start-Vergleichstest.ps1` und PingCastle 4.1.2.0 (Skript 3: 3 von 3), am Abend mit dem korrigierten Skript 3 erneut: **23 von 23 Regeln stimmen überein** (`docs/Skript3-Kerberoasting-Delegation.md`).
+- Die Test-AD hat nur eine Domäne, ein Test in einer Child-Domain ist dort nicht möglich.
 
 Bei jedem Push laufen PSScriptAnalyzer und die Tests automatisch auf GitHub (Reiter „Actions“), in Windows PowerShell 5.1 und PowerShell 7.
 

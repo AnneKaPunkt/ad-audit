@@ -41,4 +41,4 @@ Der automatische Vergleich prüft pro Regel, ob beide Werkzeuge sie melden. Welc
 
 ## Fazit
 Alle 8 Regeln von Skript 1 stimmen in der Root-Domäne mit PingCastle überein (Gesamtergebnis aller Skripte: `docs/Testbericht-Test-AD.md`).
-Offen: für S-PwdNeverExpires die 14 Konten mit der Liste im HTML-Bericht von PingCastle („Stale Objects“) abgleichen, und der Test in der Child-Domain.
+Offen: für S-PwdNeverExpires die 14 Konten mit der Liste im HTML-Bericht von PingCastle („Stale Objects“) abgleichen.
