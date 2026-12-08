@@ -348,3 +348,30 @@ Describe 'Compare-PingCastle (abgebrochenes Skript)' {
         @($vergleich | Where-Object Ergebnis -eq 'Uebereinstimmung').Count | Should -Be 17
     }
 }
+
+Describe 'Compare-PingCastle (Fehler ohne Abbruch)' {
+
+    BeforeAll {
+        # Kopie des Projekts, in der Skript 5 nur einen Fehler schreibt (wie "Zugriff verweigert"),
+        # aber nicht abbricht und keine Befunde liefert
+        $kopie = Join-Path $TestDrive 'projekt'
+        New-Item -ItemType Directory -Path (Join-Path $kopie 'scripts') -Force | Out-Null
+        Copy-Item (Join-Path $root 'Compare-PingCastle.ps1') $kopie
+        Copy-Item (Join-Path $root 'scripts/*.ps1') (Join-Path $kopie 'scripts')
+        Set-Content -Path (Join-Path $kopie 'scripts/Skript5-DomaenenHaertung.ps1') -Value @'
+param([string]$Server, [pscredential]$Credential, [switch]$Testmodus)
+Write-Error 'Zugriff verweigert'
+'@
+        $vergleich = @(& (Join-Path $kopie 'Compare-PingCastle.ps1') -Testmodus 6>$null 3>$null 2>$null)
+    }
+
+    It 'wertet einen Fehler ohne Abbruch als abgebrochenes Skript' {
+        $offen = @($vergleich | Where-Object Ergebnis -eq 'Nicht geprueft')
+        $offen.Count | Should -Be 5
+        $offen.Regel | Should -Contain 'P-RecycleBin'
+    }
+
+    It 'zaehlt die Regeln des Skripts nicht als Uebereinstimmung' {
+        @($vergleich | Where-Object { $_.Regel -eq 'A-DsHeuristicsAllowAnonNSPI' }).Ergebnis | Should -Be 'Nicht geprueft'
+    }
+}
