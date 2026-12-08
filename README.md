@@ -34,6 +34,8 @@ Für jede Regel, die unsere Skripte prüfen, zeigt das Skript: Übereinstimmung,
 Die Zusammenfassung trennt die Übereinstimmungen in „beide melden“ und „keiner meldet“, z. B. `22 von 23 geprüften Regeln stimmen überein (21 melden beide, 1 meldet keiner)`.
 Details: `docs/Vergleich-PingCastle-Skript1.md` und `docs/Vergleich-PingCastle.md`.
 
+Ergebnis in der Test-AD (Root-Domäne, 08.12.2026): **23 von 23 Regeln stimmen mit PingCastle überein**, siehe `docs/Testbericht-Test-AD.md`.
+
 ## Echter Test gegen die AD (ein Befehl)
 
 Auf einem Windows-Rechner in der Domäne (oder mit `-Server` und `-Credential` von außen):

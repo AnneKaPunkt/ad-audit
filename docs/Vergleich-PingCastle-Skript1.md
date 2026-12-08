@@ -16,7 +16,7 @@
    ```powershell
    .\Compare-PingCastle.ps1 -PingCastleXml .\ad_hc_<domäne>.xml -Server <DC> -Credential (Get-Credential) -Export
    ```
-   Das Skript führt alle Prüf-Skripte aus (1, 2, 4 und 5), liest den PingCastle-Bericht und speichert eine Vergleichstabelle in `reports\`.
+   Das Skript führt alle Prüf-Skripte aus (1 bis 5), liest den PingCastle-Bericht und speichert eine Vergleichstabelle in `reports\`.
    Bricht ein Skript ab, stehen seine Regeln als „Nicht geprüft“ in der Tabelle und zählen nicht mit.
 4. Für jede Regel, die nicht übereinstimmt, im HTML-Bericht von PingCastle („Stale Objects“) nachsehen, welche Konten PingCastle nennt, und den Grund unten eintragen.
 
