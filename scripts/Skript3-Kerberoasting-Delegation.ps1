@@ -94,6 +94,7 @@ if ($Testmodus) {
         [PSCustomObject]@{ Name = "Administrator"; Enabled = $true;  ServicePrincipalNames = @();                     PasswordLastSet = $heute.AddDays(-200) }
         [PSCustomObject]@{ Name = "svc_sql";       Enabled = $true;  ServicePrincipalNames = @("MSSQLSvc/sql01:1433"); PasswordLastSet = $heute.AddDays(-400) }
         [PSCustomObject]@{ Name = "svc_neu";       Enabled = $true;  ServicePrincipalNames = @("HTTP/web01");         PasswordLastSet = $heute.AddDays(-10) }
+        [PSCustomObject]@{ Name = "svc_backup";    Enabled = $true;  ServicePrincipalNames = @("CIFS/backup01");      PasswordLastSet = $heute.AddDays(-100) }
         [PSCustomObject]@{ Name = "svc_alt";       Enabled = $false; ServicePrincipalNames = @("HTTP/alt01");         PasswordLastSet = $heute.AddDays(-900) }
     )
 }
@@ -134,8 +135,10 @@ foreach ($m in $admins) {
             Beschreibung    = "Admin-Konto mit SPN, Passwort aelter als 40 Tage"
             PingCastleRegel = "P-Kerberoasting"
         }
+    }
+}
 
-        # =====================================================================
+# =====================================================================
 # Regel 2: P-UnconstrainedDelegation
 # Laut PingCastle-Quellcode: alle Benutzer und Computer mit
 # uneingeschraenkter Delegation (auch deaktivierte).
@@ -169,8 +172,7 @@ foreach ($k in $konten) {
         }
     }
 }
-    }
-}
+
 # =====================================================================
 # Regel 3: P-Delegated
 # Laut PingCastle-Quellcode: aktive Mitglieder privilegierter Gruppen,
@@ -191,7 +193,7 @@ if ($Testmodus) {
     $geschuetzt = @( "CN=admin.geschuetzt,CN=Users,DC=test" )
 }
 else {
-        # Alle privilegierten Gruppen laut PingCastle (GraphObjectReference.cs)
+    # Alle privilegierten Gruppen laut PingCastle (GraphObjectReference.cs)
     $privGruppen = @(
         "S-1-5-32-544"     # Administrators
         "S-1-5-32-548"     # Account Operators

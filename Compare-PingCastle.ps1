@@ -54,12 +54,13 @@ param(
 
 # Pruef-Skripte und die PingCastle-Regeln, die sie pruefen
 $regelnProSkript = [ordered]@{
-    'Skript1-Benutzerkonten.ps1'       = @('S-PwdNeverExpires', 'S-PwdNotRequired', 'S-Reversible', 'S-DesEnabled',
-                                           'S-NoPreAuth', 'S-NoPreAuthAdmin', 'S-PrimaryGroup', 'S-Inactive')
-    'Skript2-PrivilegierteGruppen.ps1' = @('P-ServiceDomainAdmin', 'P-SchemaAdmin', 'P-OperatorsEmpty')
-    'Skript4-PasswortRichtlinie.ps1'   = @('A-MinPwdLen', 'A-ReversiblePwd', 'A-Guest', 'A-Krbtgt')
-    'Skript5-DomaenenHaertung.ps1'     = @('P-RecycleBin', 'A-LAPS-Not-Installed', 'A-DsHeuristicsAnonymous',
-                                           'A-DsHeuristicsAllowAnonNSPI', 'A-DsHeuristicsDoNotVerifyUniqueness')
+    'Skript1-Benutzerkonten.ps1'           = @('S-PwdNeverExpires', 'S-PwdNotRequired', 'S-Reversible', 'S-DesEnabled',
+                                               'S-NoPreAuth', 'S-NoPreAuthAdmin', 'S-PrimaryGroup', 'S-Inactive')
+    'Skript2-PrivilegierteGruppen.ps1'     = @('P-ServiceDomainAdmin', 'P-SchemaAdmin', 'P-OperatorsEmpty')
+    'Skript3-Kerberoasting-Delegation.ps1' = @('P-Kerberoasting', 'P-UnconstrainedDelegation', 'P-Delegated')
+    'Skript4-PasswortRichtlinie.ps1'       = @('A-MinPwdLen', 'A-ReversiblePwd', 'A-Guest', 'A-Krbtgt')
+    'Skript5-DomaenenHaertung.ps1'         = @('P-RecycleBin', 'A-LAPS-Not-Installed', 'A-DsHeuristicsAnonymous',
+                                               'A-DsHeuristicsAllowAnonNSPI', 'A-DsHeuristicsDoNotVerifyUniqueness')
 }
 $skripte          = @($regelnProSkript.Keys)
 $abgedeckteRegeln = @($regelnProSkript.Values | ForEach-Object { $_ })
@@ -82,6 +83,9 @@ $beispielXml = @'
     <HealthcheckRiskRule><Points>10</Points><Category>StaleObjects</Category><RiskId>S-Inactive</RiskId><Rationale>Presence of inactive accounts = 61</Rationale></HealthcheckRiskRule>
     <HealthcheckRiskRule><Points>20</Points><Category>PrivilegedAccounts</Category><RiskId>P-ServiceDomainAdmin</RiskId><Rationale>Presence of service accounts in the domain admin group = 1</Rationale></HealthcheckRiskRule>
     <HealthcheckRiskRule><Points>10</Points><Category>PrivilegedAccounts</Category><RiskId>P-SchemaAdmin</RiskId><Rationale>Presence of accounts in the Schema Admins group = 1</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>5</Points><Category>PrivilegedAccounts</Category><RiskId>P-Kerberoasting</RiskId><Rationale>Presence of Admin accounts which have a password older than 40 days and a SPN = 2</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>10</Points><Category>PrivilegedAccounts</Category><RiskId>P-UnconstrainedDelegation</RiskId><Rationale>Presence of unconstrained delegation = 2</Rationale></HealthcheckRiskRule>
+    <HealthcheckRiskRule><Points>20</Points><Category>PrivilegedAccounts</Category><RiskId>P-Delegated</RiskId><Rationale>Presence of Admin accounts which do not have the flag "this account is sensitive and cannot be delegated" = 1</Rationale></HealthcheckRiskRule>
     <HealthcheckRiskRule><Points>10</Points><Category>Anomalies</Category><RiskId>A-MinPwdLen</RiskId><Rationale>Password policy with less than 8 characters</Rationale></HealthcheckRiskRule>
     <HealthcheckRiskRule><Points>10</Points><Category>Anomalies</Category><RiskId>A-ReversiblePwd</RiskId><Rationale>Reversible encryption enabled in a password policy</Rationale></HealthcheckRiskRule>
     <HealthcheckRiskRule><Points>15</Points><Category>Anomalies</Category><RiskId>A-Guest</RiskId><Rationale>Guest account is enabled</Rationale></HealthcheckRiskRule>

@@ -29,7 +29,7 @@ Describe 'Skript 1 - Benutzerkonten (Testmodus)' {
         @{ Regel = 'S-Reversible';      Objekt = 'legacy.app' }
         @{ Regel = 'S-DesEnabled';      Objekt = 'old.unix' }
         @{ Regel = 'S-DesEnabled';      Objekt = 'WS01$' }
-        @{ Regel = 'S-NoPreAuth';       Objekt = 'brandon' }
+        @{ Regel = 'S-NoPreAuth';       Objekt = 'no.preauth' }
         @{ Regel = 'S-NoPreAuth';       Objekt = 'ex.admin' }
         @{ Regel = 'S-NoPreAuthAdmin';  Objekt = 'adm.noauth' }
         @{ Regel = 'S-PrimaryGroup';    Objekt = 'hidden.user' }
@@ -51,7 +51,7 @@ Describe 'Skript 1 - Benutzerkonten (Testmodus)' {
     }
 
     It 'ignoriert <Objekt> wie PingCastle (<Grund>)' -TestCases @(
-        @{ Objekt = 'PARTNER$';            Grund = 'Vertrauensstellung' }
+        @{ Objekt = 'PARTNER$';          Grund = 'Vertrauensstellung' }
         @{ Objekt = 'svc_neu';           Grund = 'Passwort juenger als 30 Tage' }
         @{ Objekt = 'HealthMailbox1a2b'; Grund = 'Exchange-HealthMailbox' }
         @{ Objekt = 'SM_monitoring';     Grund = 'Exchange-Monitoring-Postfach' }
@@ -115,6 +115,46 @@ Describe 'Skript 2 - Privilegierte Gruppen (Testmodus)' {
 
     It 'liefert insgesamt 4 Befunde' {
         $befunde.Count | Should -Be 4
+    }
+}
+
+Describe 'Skript 3 - Kerberoasting und Delegation (Testmodus)' {
+
+    BeforeAll {
+        $befunde = @(& "$root/scripts/Skript3-Kerberoasting-Delegation.ps1" -Testmodus)
+    }
+
+    It 'liefert Befunde im gemeinsamen Format' {
+        $befunde.Count | Should -BeGreaterThan 0
+        foreach ($b in $befunde) {
+            @($b.PSObject.Properties.Name) | Should -Be $felder
+            $b.Risiko | Should -BeIn $risikoStufen
+        }
+    }
+
+    It 'meldet <Regel> fuer <Objekt> genau einmal' -TestCases @(
+        @{ Regel = 'P-Kerberoasting';           Objekt = 'svc_sql' }
+        @{ Regel = 'P-Kerberoasting';           Objekt = 'svc_backup' }
+        @{ Regel = 'P-UnconstrainedDelegation'; Objekt = 'WEB01' }
+        @{ Regel = 'P-UnconstrainedDelegation'; Objekt = 'svc_web' }
+        @{ Regel = 'P-Delegated';               Objekt = 'Administrator' }
+    ) {
+        @($befunde | Where-Object { $_.PingCastleRegel -eq $Regel -and $_.Objekt -eq $Objekt }).Count | Should -Be 1
+    }
+
+    It 'meldet <Objekt> nicht (<Grund>)' -TestCases @(
+        @{ Objekt = 'svc_neu';          Grund = 'Passwort juenger als 40 Tage' }
+        @{ Objekt = 'svc_alt';          Grund = 'deaktiviert' }
+        @{ Objekt = 'DC01';             Grund = 'Domain Controller' }
+        @{ Objekt = 'admin.sicher';     Grund = 'Konto ist vertraulich' }
+        @{ Objekt = 'admin.geschuetzt'; Grund = 'Protected Users' }
+        @{ Objekt = 'admin.alt';        Grund = 'deaktiviert' }
+    ) {
+        $befunde.Objekt | Should -Not -Contain $Objekt
+    }
+
+    It 'liefert insgesamt 5 Befunde (keine doppelten bei mehreren Kerberoasting-Konten)' {
+        $befunde.Count | Should -Be 5
     }
 }
 
@@ -209,17 +249,17 @@ Describe 'Run-Audit (Testmodus)' {
         @($neu | Where-Object Extension -eq '.html').Count | Should -Be 1
     }
 
-    It 'schreibt alle 52 Befunde mit Semikolon in die CSV' {
+    It 'schreibt alle 53 Befunde mit Semikolon in die CSV' {
         $csv = $neu | Where-Object Extension -eq '.csv'
         $zeilen = @(Import-Csv $csv.FullName -Delimiter ';')
-        $zeilen.Count | Should -Be 52
+        $zeilen.Count | Should -Be 53
         @($zeilen[0].PSObject.Properties.Name) | Should -Be $felder
     }
 
     It 'hat eine Zusammenfassung im HTML-Bericht' {
         $html = Get-Content ($neu | Where-Object Extension -eq '.html').FullName -Raw
         $html | Should -Match 'Testmodus'
-        $html | Should -Match '52 Befunde'
+        $html | Should -Match '53 Befunde'
     }
 }
 
@@ -259,11 +299,11 @@ Describe 'Compare-PingCastle (Testmodus)' {
     }
 
     It 'vergleicht alle 20 abgedeckten Regeln' {
-        $vergleich.Count | Should -Be 20
+        $vergleich.Count | Should -Be 23
     }
 
-    It 'findet 19 Uebereinstimmungen' {
-        @($vergleich | Where-Object Ergebnis -eq 'Uebereinstimmung').Count | Should -Be 19
+    It 'findet 22 Uebereinstimmungen' {
+        @($vergleich | Where-Object Ergebnis -eq 'Uebereinstimmung').Count | Should -Be 22
     }
 
     It 'erkennt die absichtliche Abweichung bei P-OperatorsEmpty' {
@@ -276,7 +316,7 @@ Describe 'Compare-PingCastle (Testmodus)' {
 
     It 'trennt Uebereinstimmungen in "beide melden" und "beide melden nicht"' {
         $text = & "$root/Compare-PingCastle.ps1" -Testmodus 6>&1 | Where-Object { $_ -is [System.Management.Automation.InformationRecord] } | Out-String
-        $text | Should -Match '19 von 20 geprueften Regeln stimmen ueberein \(18 melden beide, 1 meldet keiner\)'
+        $text | Should -Match '22 von 23 geprueften Regeln stimmen ueberein \(21 melden beide, 1 meldet keiner\)'
     }
 }
 
@@ -287,6 +327,7 @@ Describe 'Compare-PingCastle (abgebrochenes Skript)' {
         $befunde = @(
             & "$root/scripts/Skript1-Benutzerkonten.ps1" -Testmodus
             & "$root/scripts/Skript2-PrivilegierteGruppen.ps1" -Testmodus
+            & "$root/scripts/Skript3-Kerberoasting-Delegation.ps1" -Testmodus
             & "$root/scripts/Skript4-PasswortRichtlinie.ps1" -Testmodus
             [PSCustomObject]@{ Check = 'Fehler'; Objekt = 'Skript5-DomaenenHaertung.ps1'; Risiko = 'Fehler'
                                Beschreibung = 'DC nicht erreichbar'; PingCastleRegel = '-' }
@@ -304,6 +345,6 @@ Describe 'Compare-PingCastle (abgebrochenes Skript)' {
     }
 
     It 'zaehlt sie nicht als Uebereinstimmung' {
-        @($vergleich | Where-Object Ergebnis -eq 'Uebereinstimmung').Count | Should -Be 14
+        @($vergleich | Where-Object Ergebnis -eq 'Uebereinstimmung').Count | Should -Be 17
     }
 }

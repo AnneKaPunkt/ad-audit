@@ -12,7 +12,7 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 | `Run-Audit.ps1` | Ruft die Skripte auf und speichert den Bericht als CSV und HTML in `reports\` | Anne |
 | `scripts/Skript1-Benutzerkonten.ps1` | Benutzerkonten (S-PwdNeverExpires, S-PwdNotRequired, S-Reversible, S-DesEnabled, S-NoPreAuth, S-NoPreAuthAdmin, S-PrimaryGroup, S-Inactive) | Elahe |
 | `scripts/Skript2-PrivilegierteGruppen.ps1` | Privilegierte Gruppen (P-ServiceDomainAdmin, P-SchemaAdmin, P-OperatorsEmpty, verschachtelte Gruppen) | Anne |
-| `scripts/Skript3-Kerberoasting-Delegation.ps1` | Kerberoasting und Delegation (in Arbeit) | Anne |
+| `scripts/Skript3-Kerberoasting-Delegation.ps1` | Kerberoasting und Delegation (P-Kerberoasting, P-UnconstrainedDelegation, P-Delegated) | Anne |
 | `scripts/Skript4-PasswortRichtlinie.ps1` | Passwort-Richtlinie und Standardkonten (A-MinPwdLen, A-ReversiblePwd, A-Guest, A-Krbtgt) | Elahe |
 | `scripts/Skript5-DomaenenHaertung.ps1` | Domänen-Härtung (P-RecycleBin, A-LAPS-Not-Installed, A-DsHeuristicsAnonymous, A-DsHeuristicsAllowAnonNSPI, A-DsHeuristicsDoNotVerifyUniqueness) | Elahe |
 | `Compare-PingCastle.ps1` | Vergleicht die Befunde automatisch mit dem XML-Bericht von PingCastle | Elahe |
@@ -31,7 +31,7 @@ Das Ziel ist, dass die Skripte für den jeweils geprüften Teilbereich dieselben
 ```
 
 Für jede Regel, die unsere Skripte prüfen, zeigt das Skript: Übereinstimmung, Nur PingCastle, Nur Skript oder Nicht geprüft (wenn das zuständige Skript abgebrochen ist).
-Die Zusammenfassung trennt die Übereinstimmungen in „beide melden“ und „keiner meldet“, z. B. `19 von 20 geprüften Regeln stimmen überein (18 melden beide, 1 meldet keiner)`.
+Die Zusammenfassung trennt die Übereinstimmungen in „beide melden“ und „keiner meldet“, z. B. `22 von 23 geprüften Regeln stimmen überein (21 melden beide, 1 meldet keiner)`.
 Details: `docs/Vergleich-PingCastle-Skript1.md` und `docs/Vergleich-PingCastle.md`.
 
 ## Echter Test gegen die AD (ein Befehl)
