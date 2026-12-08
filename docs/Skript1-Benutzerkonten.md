@@ -12,7 +12,7 @@ Die Logik folgt dem PingCastle-Quellcode (`AccountDataProcessor.cs` und die Rege
 | S-NoPreAuth | Keine Kerberos-Vorauthentifizierung (UAC 0x400000) | Benutzer und Computer, ohne Admins |
 | S-NoPreAuthAdmin | dasselbe für Mitglieder privilegierter Gruppen | Admin = Mitglied (rekursiv oder über primaryGroupID) einer der 13 privilegierten Gruppen von PingCastle |
 | S-PrimaryGroup | primaryGroupID nicht 513/514 | Gastkonto; gMSA/MSA mit 515 |
-| S-Inactive | Aktiviert, aber seit 6 Monaten weder angemeldet, noch Passwort geändert, noch erstellt | löst erst aus, wenn mindestens 25 % aller Konten inaktiv sind und es mehr als 10 aktive Konten gibt |
+| S-Inactive | Aktiviert, aber seit 6 Monaten weder angemeldet, noch Passwort geändert, noch erstellt | löst erst aus, wenn mindestens 25 % aller Benutzerkonten (auch deaktivierter) inaktiv sind und es mehr als 10 aktive Konten gibt |
 
 Vertrauensstellungs-Konten (Name endet auf `$`, UAC 0x800) werden wie bei PingCastle komplett ignoriert.
 
@@ -31,15 +31,19 @@ Ausgabe: `[PSCustomObject]` mit den Feldern Check, Objekt, Risiko, Beschreibung,
 
 ## Vergleich mit PingCastle
 
+Am einfachsten mit `.\Start-Vergleichstest.ps1` (siehe README). Von Hand:
+
 ```powershell
-.\PingCastle.exe --healthcheck --server dc01.example.local --user DOMAENE\benutzer --password <Passwort>
+.\PingCastle.exe --healthcheck --server dc01.example.local
+.\Compare-PingCastle.ps1 -PingCastleXml .\ad_hc_<domäne>.xml -Export
 ```
 
-Danach vergleicht man im PingCastle-Bericht unter „Stale Objects“ die S-Regeln oben mit der Ausgabe des Skripts.
+PingCastle möglichst auf einem Rechner in der Domäne starten. Mit `--user` und `--password` steht das Passwort während des Laufs in der Prozessliste.
+Ergebnis in der Test-AD: `docs/Vergleich-PingCastle-Skript1.md`.
 
 ## Hinweise
 
 - Wie PingCastle werden nur aktivierte Konten geprüft.
 - Admin-Konten werden wie bei PingCastle über die Mitgliedschaft in privilegierten Gruppen erkannt, nicht über adminCount (das bleibt nach dem Entfernen aus einer Admin-Gruppe stehen).
 - S-Inactive ist bei PingCastle ein Prozentwert, keine feste Anzahl. Mit `-InaktivProzent` lässt sich die Schwelle ändern.
-- S-PwdNeverExpires gilt für alle Konten. P-ServiceDomainAdmin aus Skript 2 prüft nur Domain Admins. Das sind zwei getrennte PingCastle-Regeln, deshalb kann ein Admin-Konto in beiden Berichten auftauchen.
+- S-PwdNeverExpires gilt für alle aktivierten Benutzerkonten (nicht für Computer). P-ServiceDomainAdmin aus Skript 2 prüft nur Domain Admins. Das sind zwei getrennte PingCastle-Regeln, deshalb kann ein Admin-Konto in beiden Berichten auftauchen.

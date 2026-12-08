@@ -21,7 +21,7 @@
     Pfad zu einer vorhandenen PingCastle.exe. Ohne Angabe wird PingCastle heruntergeladen.
 
 .PARAMETER PingCastleVersion
-    Release-Tag von PingCastle auf GitHub (z. B. 4.1.2.0). Ohne Angabe: das neueste Release.
+    Release-Tag von PingCastle auf GitHub (siehe github.com/netwrix/pingcastle/releases). Ohne Angabe: das neueste Release.
     Fuer wiederholbare Tests eine feste Version angeben.
 
 .PARAMETER PingCastleSha256
@@ -92,6 +92,10 @@ if (-not $PingCastleExe) {
     $pcOrdner = Join-Path $reports 'pingcastle'
     $PingCastleExe = Get-ChildItem $pcOrdner -Filter 'PingCastle.exe' -Recurse -ErrorAction SilentlyContinue |
         Select-Object -First 1 -ExpandProperty FullName
+    if ($PingCastleExe -and ($PingCastleVersion -or $PingCastleSha256)) {
+        # Version und Hash gelten nur fuer einen neuen Download
+        Write-Warning "Es wird das schon vorhandene PingCastle in $pcOrdner verwendet (siehe download.txt). -PingCastleVersion und -PingCastleSha256 gelten nur fuer einen neuen Download. Fuer eine andere Version den Ordner loeschen."
+    }
     if (-not $PingCastleExe) {
         Write-Host 'PingCastle wird von GitHub heruntergeladen ...'
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

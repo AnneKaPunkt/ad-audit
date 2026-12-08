@@ -50,7 +50,7 @@ Das Skript prüft die Verbindung zum DC, startet Run-Audit, lädt PingCastle bei
 Für wiederholbare Tests eine feste Version angeben, optional mit dem SHA256 der ZIP-Datei (er wird bei jedem Download angezeigt):
 
 ```powershell
-.\Start-Vergleichstest.ps1 -PingCastleVersion 4.1.2.0 -PingCastleSha256 <Hash>
+.\Start-Vergleichstest.ps1 -PingCastleVersion <Release-Tag> -PingCastleSha256 <Hash>
 ```
 
 ## Grundlage: PingCastle
@@ -105,8 +105,23 @@ Geprüft wird unter anderem:
 - Run-Audit erstellt CSV und HTML. Fällt ein Skript aus, steht eine Fehlerzeile im Bericht und der Exit-Code ist 1.
 - Compare-PingCastle erkennt Übereinstimmungen und Abweichungen und zählt Regeln eines abgebrochenen Skripts nicht mit.
 
+### Zwei Testarten
+
+| Testart | Was wird geprüft | Wer |
+|---|---|---|
+| Automatische Tests (Pester, Testmodus) | Logik jeder Regel mit Dummy-Daten, auch Fälle, die es in der Test-AD nicht gibt | Elahe |
+| Echter Test in der Test-AD mit PingCastle | Liefern unsere Skripte in einer echten AD dieselben Regeln wie PingCastle? | Elahe und Anne |
+
+Echte Tests in der Test-AD (Root-Domäne, 08.12.2026):
+
+- Elahe: alle Skripte mit PingCastle 3.5.1.31, **23 von 23 Regeln stimmen überein** (`docs/Testbericht-Test-AD.md`).
+- Anne: zuerst mit `Start-Vergleichstest.ps1` und PingCastle 4.1.2.0 (Skript 3: 3 von 3), am Abend mit dem korrigierten Skript 3 erneut: **23 von 23 Regeln stimmen überein** (`docs/Skript3-Kerberoasting-Delegation.md`).
+- Die Test-AD hat nur eine Domäne, ein Test in einer Child-Domain ist dort nicht möglich.
+
 Bei jedem Push laufen PSScriptAnalyzer und die Tests automatisch auf GitHub (Reiter „Actions“), in Windows PowerShell 5.1 und PowerShell 7.
 
 ## Fehlerbehandlung
 
 Run-Audit führt jedes Skript einzeln aus. Bricht ein Skript ab (z. B. DC nicht erreichbar), laufen die anderen weiter. Der Bericht enthält dann eine Zeile mit Risiko „Fehler“, und Run-Audit endet mit Exit-Code 1.
+
+Auch Fehler, die ein Skript nicht selbst abbrechen (z. B. „Zugriff verweigert“ bei einer einzelnen Abfrage), gelten als Abbruch. Sonst würde das Skript still weniger Befunde liefern, und im Vergleich mit PingCastle sähe „beide melden nichts“ wie eine Übereinstimmung aus.
