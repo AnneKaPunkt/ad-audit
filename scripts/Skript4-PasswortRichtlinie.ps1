@@ -174,8 +174,12 @@ else {
     }
 
     # GptTmpl.inf aus SYSVOL lesen (mit -Credential ueber ein temporaeres Laufwerk)
-    $laufwerk = $null
+    # Eine einzelne unlesbare GPO wird uebersprungen (mit Warnung), die anderen zaehlen weiter.
+    # Ist gar kein GPO-Ordner erreichbar, gilt SYSVOL als nicht erreichbar (Ersatz unten).
+    $laufwerk     = $null
     $sysvolFehler = $null
+    $mitOrdner    = 0
+    $nichtLesbar  = New-Object System.Collections.Generic.List[string]
     try {
         foreach ($gpo in $gpos) {
             $dn    = [string](Get-LdapWert $gpo 'distinguishedname')
@@ -200,9 +204,16 @@ else {
                 }
             }
 
+            $mitOrdner++
+            if (-not (Test-Path -LiteralPath $pfad)) { $nichtLesbar.Add($name); continue }
             $inf = Join-Path $pfad $GPTTMPL
             if (-not (Test-Path -LiteralPath $inf)) { continue }   # GPO ohne Sicherheitseinstellungen
-            $werte = Read-GptTmpl $inf
+            try {
+                $werte = Read-GptTmpl $inf
+            } catch {
+                $nichtLesbar.Add($name)
+                continue
+            }
             if ($null -eq $werte.MinPwdLength -and $null -eq $werte.ClearText) { continue }
             $richtlinien.Add((New-Richtlinie $name 'GPO' $verknuepft.Contains($dn) ($flags -eq $GPO_DEAKTIVIERT) `
                 $werte.MinPwdLength $werte.ClearText))
@@ -211,6 +222,13 @@ else {
         $sysvolFehler = $_.Exception.Message
     } finally {
         if ($laufwerk) { Remove-PSDrive -Name $laufwerk.Name -ErrorAction SilentlyContinue }
+    }
+
+    if (-not $sysvolFehler -and $mitOrdner -gt 0 -and $nichtLesbar.Count -eq $mitOrdner) {
+        $sysvolFehler = 'kein GPO-Ordner erreichbar'
+    }
+    elseif (-not $sysvolFehler -and $nichtLesbar.Count -gt 0) {
+        Write-Warning ("Diese GPOs konnten in SYSVOL nicht gelesen werden und fehlen in A-MinPwdLen/A-ReversiblePwd: {0}" -f ($nichtLesbar -join ', '))
     }
 
     if ($sysvolFehler) {

@@ -136,7 +136,13 @@ if ($AuditCsv) {
     $skriptOrdner = Join-Path $PSScriptRoot 'scripts'
     $befunde = @(foreach ($skript in $skripte) {
         try {
-            & (Join-Path $skriptOrdner $skript) @adParameter -Testmodus:$Testmodus
+            # Jeder Fehler bricht das Skript ab (auch z. B. "Zugriff verweigert" bei Get-ADGroup).
+            # Sonst liefert es still weniger Befunde, und "beide melden nichts" saehe wie eine
+            # Uebereinstimmung aus, obwohl gar nicht vollstaendig geprueft wurde.
+            & {
+                $ErrorActionPreference = 'Stop'
+                & (Join-Path $skriptOrdner $skript) @adParameter -Testmodus:$Testmodus
+            }
         } catch {
             Write-Warning "$skript ist fehlgeschlagen: $($_.Exception.Message)"
             $fehlgeschlagen.Add($skript)
