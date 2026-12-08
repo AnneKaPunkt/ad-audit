@@ -46,6 +46,7 @@ if ($Credential) {
 $skripte = @(
     'Skript1-Benutzerkonten.ps1'
     'Skript2-PrivilegierteGruppen.ps1'
+    'Skript3-Kerberoasting-Delegation.ps1'
     'Skript4-PasswortRichtlinie.ps1'
     'Skript5-DomaenenHaertung.ps1'
 )

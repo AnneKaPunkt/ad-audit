@@ -209,17 +209,17 @@ Describe 'Run-Audit (Testmodus)' {
         @($neu | Where-Object Extension -eq '.html').Count | Should -Be 1
     }
 
-    It 'schreibt alle 48 Befunde mit Semikolon in die CSV' {
+    It 'schreibt alle 52 Befunde mit Semikolon in die CSV' {
         $csv = $neu | Where-Object Extension -eq '.csv'
         $zeilen = @(Import-Csv $csv.FullName -Delimiter ';')
-        $zeilen.Count | Should -Be 48
+        $zeilen.Count | Should -Be 52
         @($zeilen[0].PSObject.Properties.Name) | Should -Be $felder
     }
 
     It 'hat eine Zusammenfassung im HTML-Bericht' {
         $html = Get-Content ($neu | Where-Object Extension -eq '.html').FullName -Raw
         $html | Should -Match 'Testmodus'
-        $html | Should -Match '48 Befunde'
+        $html | Should -Match '52 Befunde'
     }
 }
 
