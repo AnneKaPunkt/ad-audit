@@ -68,7 +68,7 @@ else {
     # Alle Mitglieder einer Gruppe, auch aus verschachtelten Gruppen (rekursiv) und
     # ueber die primaere Gruppe. Wie PingCastle: keine Gruppen und keine Computer.
     function Get-MitgliederRekursiv {
-        param([string]$GruppenSid, [string[]]$Properties = @())
+        param([string]$GruppenSid, [string[]]$Properties = @('Name'))
         $dn = Get-GruppenDn $GruppenSid
         if (-not $dn) { return }
         $kette = "(memberOf:1.2.840.113556.1.4.1941:=$(ConvertTo-LdapFilterWert $dn))"
