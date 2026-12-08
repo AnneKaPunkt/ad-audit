@@ -94,8 +94,9 @@ Das Datum des krbtgt-Passworts ist in `pwdLastSet` und in den Replikations-Metad
   Fehlalarme liefern. Ob sie diese Regeln auch erkennen, wenn das Problem vorhanden ist, zeigen die automatischen
   Tests im Testmodus (`tests/AdAudit.Tests.ps1`), nicht dieser Test.
 * **Nur eine Domäne.** Die Test-AD hat nur eine Domäne (`(Get-ADForest).Domains` zeigt eine Domäne, `Get-ADTrust` ist leer).
-  Das Verhalten in einer Child-Domain (z. B. P-SchemaAdmin: Schema Admins gibt es nur in der Root-Domäne) und bei
-  Vertrauensstellungen ist deshalb nur mit den automatischen Tests im Testmodus geprüft, nicht in einer echten AD.
+  Vertrauensstellungs-Konten sind deshalb nur im Testmodus getestet. Das Verhalten in einer Child-Domain
+  (z. B. P-SchemaAdmin: Schema Admins gibt es nur in der Root-Domäne) ist aus dem PingCastle-Quellcode abgeleitet,
+  aber bisher weder in einer echten AD noch im Testmodus getestet.
 
 ## Wiederholung
 
