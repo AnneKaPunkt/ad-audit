@@ -6,7 +6,7 @@
 Bei 7 Regeln melden beide Werkzeuge einen Befund, bei 16 Regeln melden beide keinen.
 Es gab keine Abweichung und kein abgebrochenes Skript.
 
-Der Test wurde am selben Tag zweimal unabhängig durchgeführt, von Elahe und von Anne (Abschnitt „Wiederholung“), beide Male mit 23 von 23.
+Der Test wurde am selben Tag zweimal unabhängig durchgeführt, von Elahe mit PingCastle 3.5.1.31 und von Anne mit PingCastle 4.1.2.0 (Abschnitt „Wiederholung“), beide Male mit 23 von 23.
 
 ## Testumgebung
 
@@ -106,6 +106,7 @@ Der Vergleich lief automatisch mit `Compare-PingCastle.ps1`.
 
 | | |
 |---|---|
+| PingCastle | 4.1.2.0 (`Start-Vergleichstest.ps1 -PingCastleVersion 4.1.2.0`) |
 | Ergebnis | **23 von 23 Regeln stimmen überein** |
 | Skript 3 | P-Delegated 5 = 5, P-Kerberoasting 0 = 0, P-UnconstrainedDelegation 0 = 0 |
 | Domain Controller | hat uneingeschränkte Delegation und wird wie bei PingCastle richtig ausgenommen |
