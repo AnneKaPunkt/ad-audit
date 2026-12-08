@@ -43,6 +43,8 @@ if ($Credential) {
 # 1. Befunde aller Pruef-Skripte auffangen
 #    Jedes Skript laeuft fuer sich. Bricht eines ab, kommt eine Fehlerzeile
 #    in den Bericht und die anderen Skripte laufen trotzdem weiter.
+# Jeder Fehler haelt an, damit try/catch ihn faengt (keine stillen Fehler)
+$ErrorActionPreference = 'Stop'
 $skripte = @(
     'Skript1-Benutzerkonten.ps1'
     'Skript2-PrivilegierteGruppen.ps1'

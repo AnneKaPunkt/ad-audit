@@ -1,9 +1,36 @@
-# Skript3-Kerberoasting-Delegation.ps1
-# Prueft Kerberoasting und Delegation im Active Directory.
-#
-# Aufruf mit Dummy-Daten (ohne AD):  .\scripts\Skript3-Kerberoasting-Delegation.ps1 -Testmodus
-# Aufruf von aussen gegen einen DC:  .\scripts\Skript3-Kerberoasting-Delegation.ps1 -Server <DC> -Credential (Get-Credential)
+<#
+.SYNOPSIS
+    Skript 3 - Kerberoasting und Delegation (AD-Audit, orientiert an PingCastle).
 
+.DESCRIPTION
+    Prueft das Active Directory nur lesend auf drei PingCastle-Regeln:
+      - P-Kerberoasting: aktive Mitglieder von Domain Admins, Enterprise Admins,
+        Schema Admins oder Administrators mit SPN und Passwort aelter als 40 Tage.
+      - P-UnconstrainedDelegation: Benutzer und Computer mit uneingeschraenkter
+        Delegation (TRUSTED_FOR_DELEGATION), Domain Controller ausgenommen.
+      - P-Delegated: aktive Mitglieder privilegierter Gruppen ohne
+        "Konto ist vertraulich und kann nicht delegiert werden" und nicht in
+        Protected Users. gMSA sind ausgenommen.
+
+    Mitglieder werden wie in Skript 2 per LDAP_MATCHING_RULE_IN_CHAIN geholt
+    (Get-MitgliederRekursiv), auch ueber verschachtelte Gruppen und primaryGroupID.
+
+.PARAMETER Testmodus
+    Dummy-Daten statt AD-Verbindung.
+
+.PARAMETER Server
+    DC oder Domaene, an die die AD-Befehle gehen.
+
+.PARAMETER Credential
+    Anmeldedaten, wenn der Rechner nicht in der Domaene ist.
+
+.EXAMPLE
+    .\scripts\Skript3-Kerberoasting-Delegation.ps1 -Testmodus
+
+.EXAMPLE
+    .\scripts\Skript3-Kerberoasting-Delegation.ps1 -Server <DC> -Credential (Get-Credential)
+#>
+[CmdletBinding()]
 param(
     [switch]$Testmodus,
     [string]$Server,

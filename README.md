@@ -76,7 +76,7 @@ Test-AD im Proxmox-Lab. Server und Zugangsdaten stehen **nicht** im Repo.
 Windows PowerShell 5.1 oder PowerShell 7.
 
 - Skript 1, 4 und 5 brauchen kein RSAT, sie fragen das AD direkt per LDAP ab.
-- Skript 2 braucht das ActiveDirectory-Modul (RSAT).
+- Skript 2 und 3 brauchen das ActiveDirectory-Modul (RSAT).
 - Skript 4 liest die Passwort-Richtlinien wie PingCastle aus den GPOs in SYSVOL. Ist SYSVOL nicht erreichbar, nimmt es die Werte am Domänen-Objekt und gibt eine Warnung aus.
 
 ## Tests
