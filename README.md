@@ -34,6 +34,8 @@ Für jede Regel, die unsere Skripte prüfen, zeigt das Skript: Übereinstimmung,
 Die Zusammenfassung trennt die Übereinstimmungen in „beide melden“ und „keiner meldet“, z. B. `22 von 23 geprüften Regeln stimmen überein (21 melden beide, 1 meldet keiner)`.
 Details: `docs/Vergleich-PingCastle-Skript1.md` und `docs/Vergleich-PingCastle.md`.
 
+Ergebnis in der Test-AD (Root-Domäne, 08.12.2026): **23 von 23 Regeln stimmen mit PingCastle überein**, siehe `docs/Testbericht-Test-AD.md`.
+
 ## Echter Test gegen die AD (ein Befehl)
 
 Auf einem Windows-Rechner in der Domäne (oder mit `-Server` und `-Credential` von außen):
@@ -50,6 +52,13 @@ Für wiederholbare Tests eine feste Version angeben, optional mit dem SHA256 der
 ```powershell
 .\Start-Vergleichstest.ps1 -PingCastleVersion 4.1.2.0 -PingCastleSha256 <Hash>
 ```
+
+## Grundlage: PingCastle
+
+Die Prüflogik (Schwellenwerte, Ausnahmen, welche Konten zählen) ist aus dem öffentlichen Quellcode von
+[PingCastle](https://github.com/netwrix/pingcastle) abgeleitet und in PowerShell neu geschrieben. Es wird kein Code von PingCastle übernommen.
+PingCastle steht unter der *Non-Profit Open Software License 3.0*. Die freie Version von PingCastle selbst ist nicht für die kommerzielle Nutzung freigegeben.
+Unsere Skripte decken 23 der rund 200 Regeln von PingCastle ab.
 
 ## Ausgabeformat
 
@@ -91,7 +100,7 @@ Invoke-Pester .\tests -Output Detailed
 Geprüft wird unter anderem:
 
 - Alle Skripte liefern das gemeinsame Format (Check, Objekt, Risiko, Beschreibung, PingCastleRegel).
-- Jede Regel von Skript 1, 2, 4 und 5 erkennt ihren Testfall, deaktivierte und unauffällige Konten werden nicht gemeldet.
+- Jede Regel von Skript 1 bis 5 erkennt ihren Testfall, deaktivierte und unauffällige Konten werden nicht gemeldet.
 - Die Ausnahmen von PingCastle gelten auch bei uns (z. B. Vertrauensstellungs-Konten, gMSA, Exchange-Postfächer, unverknüpfte GPOs).
 - Run-Audit erstellt CSV und HTML. Fällt ein Skript aus, steht eine Fehlerzeile im Bericht und der Exit-Code ist 1.
 - Compare-PingCastle erkennt Übereinstimmungen und Abweichungen und zählt Regeln eines abgebrochenen Skripts nicht mit.
