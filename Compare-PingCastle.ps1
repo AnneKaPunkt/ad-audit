@@ -35,6 +35,8 @@
 
 .PARAMETER Export
     Speichert das Ergebnis zusaetzlich als CSV und HTML in reports\.
+    Pro Regel stehen dort unsere Befunde (Anzahl, Befund, Objekte) und die von PingCastle
+    (Anzahl, Punkte, Begruendung, Objekte) nebeneinander.
 
 .EXAMPLE
     .\Compare-PingCastle.ps1 -Testmodus
@@ -51,6 +53,10 @@ param(
     [switch]$Testmodus,
     [switch]$Export
 )
+
+# Keine Fortschrittsbalken: In einer Sitzung ohne echte Konsole (z. B. vagrant powershell, WinRM, SSH)
+# bricht der Balken von Import-Module ActiveDirectory sonst mit "Access is denied 0x5 ... console output buffer" ab.
+$ProgressPreference = 'SilentlyContinue'
 
 # Pruef-Skripte und die PingCastle-Regeln, die sie pruefen
 $regelnProSkript = [ordered]@{
@@ -111,7 +117,18 @@ if ($Testmodus) {
 $pcRegeln = @{}
 foreach ($knoten in $pcXml.SelectNodes('//*[local-name()="HealthcheckRiskRule"]')) {
     $id = [string]$knoten.RiskId
-    if ($id) { $pcRegeln[$id] = [string]$knoten.Rationale }
+    if (-not $id) { continue }
+    $begruendung = [string]$knoten.Rationale
+    # Die Anzahl steht bei vielen Regeln am Ende der Begruendung, z. B. "... = 61"
+    $anzahl = if ($begruendung -match '=\s*(\d+)\s*$') { [int]$Matches[1] } else { $null }
+    # Neuere PingCastle-Versionen schreiben betroffene Objekte unter <Details>
+    $details = @($knoten.SelectNodes('*[local-name()="Details"]/*') | ForEach-Object { $_.InnerText.Trim() } | Where-Object { $_ })
+    $pcRegeln[$id] = [PSCustomObject]@{
+        Begruendung = $begruendung
+        Punkte      = [string]$knoten.Points
+        Anzahl      = $anzahl
+        Details     = $details
+    }
 }
 if ($pcRegeln.Count -eq 0) {
     Write-Warning 'Im PingCastle-Bericht wurden keine Regeln (HealthcheckRiskRule) gefunden. Ist es der XML-Bericht von PingCastle?'
@@ -169,14 +186,23 @@ $ergebnis = foreach ($regel in $abgedeckteRegeln) {
     else                                 { $status = 'Nur Skript' }
 
     $objekte = ($treffer | Select-Object -ExpandProperty Objekt -Unique | Sort-Object) -join ', '
+    # Was unser Skript meldet, z. B. "Inaktives Konto (Mittel)"
+    $befund  = ($treffer | ForEach-Object { '{0} ({1})' -f $_.Check, $_.Risiko } | Select-Object -Unique) -join '; '
+    $pc      = if ($inPC) { $pcRegeln[$regel] } else { $null }
 
+    # Reihenfolge der Spalten: erst unser Skript, dann PingCastle, damit man sie nebeneinander vergleicht
     [PSCustomObject]@{
         Regel             = $regel
         Ergebnis          = $status
+        Skript            = if ($imSkript) { 'Ja' } else { 'Nein' }
         SkriptAnzahl      = $treffer.Count
+        SkriptBefund      = $befund
         SkriptObjekte     = $objekte
         PingCastle        = if ($inPC) { 'Ja' } else { 'Nein' }
-        PingCastleDetails = if ($inPC) { $pcRegeln[$regel] } else { '' }
+        PingCastleAnzahl  = if ($pc) { $pc.Anzahl } else { $null }
+        PingCastlePunkte  = if ($pc) { $pc.Punkte } else { '' }
+        PingCastleDetails = if ($pc) { $pc.Begruendung } else { '' }
+        PingCastleObjekte = if ($pc) { $pc.Details -join ' | ' } else { '' }
     }
 }
 
@@ -207,21 +233,77 @@ if ($Export) {
     $ergebnis | Export-Csv -Path (Join-Path $ordner "vergleich_$datum.csv") @csvParameter
 
     $style = @'
+<meta charset="utf-8">
 <style>
-  body { font-family: "Segoe UI", Arial, sans-serif; margin: 32px; }
+  body  { font-family: "Segoe UI", Arial, sans-serif; margin: 32px; }
   table { border-collapse: collapse; width: 100%; }
   th, td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; vertical-align: top; }
-  th { background: #f0f0f0; }
-  .ok   { background: #e3f4e1; }
-  .nein { background: #fbe4e1; }
-  .offen { background: #eeeeee; color: #666666; }
+  th    { background: #f0f0f0; }
+  th.audit, td.audit { background-color: #f3f7fd; }
+  th.pc,    td.pc    { background-color: #fdf6ec; }
+  th.audit { background: #dce8f8; }
+  th.pc    { background: #f8e6cc; }
+  td.trenner, th.trenner { border-left: 3px solid #666; }
+  td.zahl  { text-align: right; white-space: nowrap; }
+  .ok    td.erg { background: #cfeccb; }
+  .nein  td.erg { background: #f6cdc6; font-weight: 600; }
+  .offen td     { background: #eeeeee; color: #666666; }
+  ul    { margin: 0; padding-left: 18px; }
+  summary { cursor: pointer; }
+  .leer { color: #999; }
 </style>
 '@
-    $html = $ergebnis | ConvertTo-Html -Title 'Vergleich mit PingCastle' -Head $style `
-        -PreContent "<h1>Vergleich mit PingCastle</h1><p>$zusammenfassung Erstellt am $(Get-Date -Format 'dd.MM.yyyy HH:mm')</p>"
-    $html = $html -replace '<tr><td>([^<]*)</td><td>Uebereinstimmung</td>', '<tr class="ok"><td>$1</td><td>Uebereinstimmung</td>'
-    $html = $html -replace '<tr><td>([^<]*)</td><td>Nur ', '<tr class="nein"><td>$1</td><td>Nur '
-    $html = $html -replace '<tr><td>([^<]*)</td><td>Nicht geprueft</td>', '<tr class="offen"><td>$1</td><td>Nicht geprueft</td>'
+    $enc = { param($t) [System.Net.WebUtility]::HtmlEncode([string]$t) }
+    # Objektliste: kurz direkt, lang zum Aufklappen
+    $liste = {
+        param($eintraege)
+        $eintraege = @($eintraege | Where-Object { $_ })
+        if ($eintraege.Count -eq 0) { return '<span class="leer">-</span>' }
+        $li = ($eintraege | ForEach-Object { '<li>' + (& $enc $_) + '</li>' }) -join ''
+        if ($eintraege.Count -le 5) { return "<ul>$li</ul>" }
+        return "<details><summary>$($eintraege.Count) Objekte</summary><ul>$li</ul></details>"
+    }
+
+    $zeilen = foreach ($z in $ergebnis) {
+        $klasse = switch -Wildcard ($z.Ergebnis) {
+            'Uebereinstimmung' { 'ok' }
+            'Nur *'            { 'nein' }
+            default            { 'offen' }
+        }
+        $treffer   = @($befunde | Where-Object { $_.PingCastleRegel -eq $z.Regel })
+        $skriptObj = @($treffer | Select-Object -ExpandProperty Objekt -Unique | Sort-Object)
+        $pcObj     = if ($pcRegeln.ContainsKey($z.Regel)) { $pcRegeln[$z.Regel].Details } else { @() }
+        $skriptGemeldet = if ($z.Skript -eq 'Ja') { "Ja ($($z.SkriptAnzahl))" } else { 'Nein' }
+        $pcGemeldet     = if ($z.PingCastle -eq 'Ja') { if ($null -ne $z.PingCastleAnzahl) { "Ja ($($z.PingCastleAnzahl))" } else { 'Ja' } } else { 'Nein' }
+        $skriptBefund   = if ($z.SkriptBefund) { & $enc $z.SkriptBefund } else { '<span class="leer">-</span>' }
+        $pcBegruendung  = if ($z.PingCastleDetails) { & $enc $z.PingCastleDetails } else { '<span class="leer">-</span>' }
+        $pcPunkte       = if ($z.PingCastlePunkte) { & $enc $z.PingCastlePunkte } else { '<span class="leer">-</span>' }
+
+        "<tr class=""$klasse""><td><b>$(& $enc $z.Regel)</b></td><td class=""erg"">$(& $enc $z.Ergebnis)</td>" +
+        "<td class=""audit trenner zahl"">$skriptGemeldet</td><td class=""audit"">$skriptBefund</td><td class=""audit"">$(& $liste $skriptObj)</td>" +
+        "<td class=""pc trenner zahl"">$pcGemeldet</td><td class=""pc zahl"">$pcPunkte</td><td class=""pc"">$pcBegruendung</td><td class=""pc"">$(& $liste $pcObj)</td></tr>"
+    }
+
+    $quelle = if ($Testmodus) { 'Testmodus (Beispiel-Bericht)' } else { & $enc (Split-Path $PingCastleXml -Leaf) }
+    $html = @"
+<!DOCTYPE html>
+<html><head><title>Vergleich mit PingCastle</title>
+$style
+</head><body>
+<h1>Vergleich mit PingCastle</h1>
+<p>$(& $enc $zusammenfassung) Erstellt am $(Get-Date -Format 'dd.MM.yyyy HH:mm')</p>
+<p>PingCastle-Bericht: $quelle. Links stehen die Befunde unserer Skripte (AD-Audit), rechts die von PingCastle. Die Zahl in Klammern ist die Anzahl der Objekte.</p>
+<table>
+<thead>
+<tr><th rowspan="2">Regel</th><th rowspan="2">Ergebnis</th><th colspan="3" class="audit trenner">AD-Audit (unsere Skripte)</th><th colspan="4" class="pc trenner">PingCastle</th></tr>
+<tr><th class="audit trenner">Gemeldet</th><th class="audit">Befund</th><th class="audit">Objekte</th><th class="pc trenner">Gemeldet</th><th class="pc">Punkte</th><th class="pc">Begruendung</th><th class="pc">Objekte</th></tr>
+</thead>
+<tbody>
+$($zeilen -join "`r`n")
+</tbody>
+</table>
+</body></html>
+"@
     $html | Out-File -FilePath (Join-Path $ordner "vergleich_$datum.html") -Encoding UTF8
 
     Write-Host "Gespeichert in $ordner (vergleich_$datum.csv / .html)"

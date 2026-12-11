@@ -28,6 +28,10 @@ param(
     [pscredential]$Credential
 )
 
+# Keine Fortschrittsbalken: In einer Sitzung ohne echte Konsole (z. B. vagrant powershell, WinRM, SSH)
+# bricht der Balken von Import-Module ActiveDirectory sonst mit "Access is denied 0x5 ... console output buffer" ab.
+$ProgressPreference = 'SilentlyContinue'
+
 # =====================================================================
 # Koffer fuer die AD-Befehle packen (Splatting)
 # Nur hineinlegen, was beim Aufruf angegeben wurde.

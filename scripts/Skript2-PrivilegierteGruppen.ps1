@@ -49,6 +49,8 @@ if ($Testmodus) {
     $domainSID = "S-1-5-21-1111111111-2222222222-3333333333"
 }
 else {
+    # Ohne Fortschrittsbalken, siehe Run-Audit.ps1 (Fehler 0x5 ohne echte Konsole)
+    $ProgressPreference = 'SilentlyContinue'
     Import-Module ActiveDirectory -ErrorAction Stop
     $domainSID = (Get-ADDomain @adParameter).DomainSID.Value
 
