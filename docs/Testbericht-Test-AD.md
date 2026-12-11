@@ -2,11 +2,20 @@
 
 ## Ergebnis
 
-**23 von 23 geprüften Regeln stimmen mit PingCastle überein.**
-Bei 7 Regeln melden beide Werkzeuge einen Befund, bei 16 Regeln melden beide keinen.
-Es gab keine Abweichung und kein abgebrochenes Skript.
+**In jedem vollständigen Vergleich stimmen 23 von 23 Regeln mit PingCastle überein.**
 
-Der Test wurde am selben Tag zweimal unabhängig durchgeführt, von Elahe mit PingCastle 3.5.1.31 und von Anne mit PingCastle 4.1.2.0 (Abschnitt „Wiederholung“), beide Male mit 23 von 23.
+| Test | Test-AD | PingCastle | Ergebnis |
+|---|---|---|---|
+| 08.12.2026, Elahe | erste Test-AD, Root-Domäne (einzige Domäne) | 3.5.1.31 | 23 von 23 (7 melden beide, 16 keiner) |
+| 08.12.2026, Anne | erste Test-AD, Root-Domäne | 4.1.2.0 | 23 von 23 |
+| Dezember 2026, Anne | neu aufgebaute Test-AD, Root-Domäne | 4.1.2.0 | 23 von 23 |
+| 11.12.2026, Elahe | neu aufgebaute Test-AD, Root-Domäne des zweiten Forests | 4.1.2.0 | 23 von 23 (5 melden beide, 18 keiner) |
+
+Es gab keine Abweichung zwischen unseren Skripten und PingCastle.
+Zwei Läufe waren zuerst unvollständig, aus Gründen der Umgebung und nicht wegen eines Fehlers in den Regeln
+(fehlender SYSVOL-Zugriff, Start über SSH), siehe Abschnitt „Neu aufgebaute Test-AD“.
+
+Die Abschnitte bis „Wiederholung“ beschreiben den ersten Test vom 08.12.2026.
 
 ## Testumgebung
 
@@ -93,10 +102,9 @@ Das Datum des krbtgt-Passworts ist in `pwdLastSet` und in den Replikations-Metad
 * **16 der 23 Übereinstimmungen sind „beide melden nichts“.** Das zeigt, dass unsere Skripte in dieser AD keine
   Fehlalarme liefern. Ob sie diese Regeln auch erkennen, wenn das Problem vorhanden ist, zeigen die automatischen
   Tests im Testmodus (`tests/AdAudit.Tests.ps1`), nicht dieser Test.
-* **Nur eine Domäne.** Die Test-AD hat nur eine Domäne (`(Get-ADForest).Domains` zeigt eine Domäne, `Get-ADTrust` ist leer).
-  Vertrauensstellungs-Konten sind deshalb nur im Testmodus getestet. Das Verhalten in einer Child-Domain
-  (z. B. P-SchemaAdmin: Schema Admins gibt es nur in der Root-Domäne) ist aus dem PingCastle-Quellcode abgeleitet,
-  aber bisher weder in einer echten AD noch im Testmodus getestet.
+* **Erste Test-AD: nur eine Domäne.** Die erste Test-AD hatte nur eine Domäne (`(Get-ADForest).Domains` zeigte eine Domäne,
+  `Get-ADTrust` war leer). Mehrere Domänen und Vertrauensstellungen wurden erst in der neu aufgebauten Test-AD
+  getestet (siehe unten). Vertrauensstellungs-Konten sind weiterhin nur im Testmodus gezielt getestet.
 
 ## Wiederholung
 
@@ -114,7 +122,65 @@ Der Vergleich lief automatisch mit `Compare-PingCastle.ps1`.
 Mit dem korrigierten Skript läuft P-UnconstrainedDelegation in jedem Fall. In dieser AD hat nur der DC uneingeschränkte Delegation, und der wird wie bei PingCastle ausgenommen, deshalb melden beide 0.
 Details: `docs/Skript3-Kerberoasting-Delegation.md`.
 
+## Neu aufgebaute Test-AD (Dezember 2026)
+
+Die Test-AD wurde im Dezember 2026 neu und größer aufgebaut: **zwei Forests mit drei Domänen**
+(Root-Domäne mit einer Child-Domäne, dazu die Root-Domäne eines zweiten Forests) und Vertrauensstellungen dazwischen.
+Das Test-Netz hat keinen Internetzugang. Das Projekt wurde deshalb als ZIP kopiert, PingCastle lag schon auf dem Rechner.
+Alle Läufe starteten auf dem Domain Controller der Child-Domäne, für die anderen Domänen mit `-Server` und `-Credential`.
+
+### Root-Domäne (Anne)
+
+| | |
+|---|---|
+| PingCastle | 4.1.2.0 |
+| Aufruf | `Start-Vergleichstest.ps1 -Server <DC der Root-Domäne> -Credential …` |
+| Ergebnis | **23 von 23 Regeln stimmen überein** |
+
+Der erste Lauf ergab 22 von 23: Das verwendete Konto durfte den SYSVOL-Ordner der Root-Domäne nicht lesen.
+Skript 4 gibt in diesem Fall eine Warnung aus und liest A-MinPwdLen und A-ReversiblePwd ersatzweise aus dem
+Domänen-Objekt. Das Ergebnis kann dann von PingCastle abweichen, PingCastle liest die GPO in SYSVOL.
+Mit einem Administrator-Konto der Root-Domäne ergab der Lauf 23 von 23. Das ist das erwartete Verhalten und kein Fehler.
+**Wichtig für den Einsatz:** Das Konto für `-Credential` muss SYSVOL der Ziel-Domäne lesen dürfen.
+
+### Root-Domäne des zweiten Forests (Elahe, 11.12.2026)
+
+| | |
+|---|---|
+| PingCastle | 4.1.2.0 (Free Edition) |
+| Aufruf | `Start-Vergleichstest.ps1 -Server <DC> -Credential … -PingCastleExe …` |
+| Domäne | ca. 260 Objekte, LAPS ist im Schema vorhanden |
+| Ergebnis | **23 von 23 Regeln stimmen überein** (5 melden beide, 18 meldet keiner) |
+
+| Skript | Regel | Befunde Skript | PingCastle meldet |
+|---|---|---|---|
+| 1 | S-NoPreAuth | 1 | ja |
+| 2 | P-SchemaAdmin | 1 | ja |
+| 3 | P-Delegated | 5 | ja |
+| 4 | A-MinPwdLen | 1 | ja |
+| 5 | P-RecycleBin | 1 | ja |
+| 1–5 | alle anderen 18 Regeln | 0 | nein |
+
+* **Negativtest LAPS:** In dieser Domäne ist LAPS installiert. Skript 5 meldet A-LAPS-Not-Installed richtig nicht,
+  PingCastle auch nicht. In der ersten Test-AD (ohne LAPS) haben beide die Regel gemeldet.
+* **Befunde ohne PingCastle-Regel:** Run-Audit zeigte 11 Befunde, im Vergleich zählen 9. Die übrigen 2 kommen aus der
+  zusätzlichen Prüfung „verschachtelte Gruppen“ in Skript 2 (`PingCastleRegel` = `-`). Für sie gibt es keine passende
+  PingCastle-Regel, deshalb zählen sie im Vergleich nicht mit. Dasselbe gilt für die erste Test-AD (25 Befunde, 24 im Vergleich).
+* **Erster Lauf über SSH abgebrochen:** Der Rechner war per `ssh … powershell` ohne echtes Terminal verbunden.
+  Beim ersten Laden des Moduls ActiveDirectory zeigt PowerShell einen Fortschrittsbalken. Ohne Konsole schlägt das
+  mit „Access is denied … reading the console output buffer“ fehl, und Skript 2 brach ab.
+  Run-Audit hat den Fehler richtig abgefangen: Fehlerzeile im Bericht, die anderen Skripte liefen weiter,
+  die 3 Regeln von Skript 2 wurden als „Nicht geprüft“ gezählt (20 von 20).
+  Mit `$ProgressPreference = 'SilentlyContinue'` vor dem Aufruf lief alles durch.
+
+### Child-Domäne (Elahe)
+
+Run-Audit lief auf dem Domain Controller der Child-Domäne ohne Fehler und lieferte 10 Befunde.
+Die Regeln auf Forest-Ebene (P-RecycleBin, A-LAPS-Not-Installed) werden dabei richtig für den ganzen Forest geprüft.
+Ein Teil der Befunde betrifft Konten, die nur zum Aufbau der Test-AD dienen und in einer echten AD nicht vorkommen.
+Der vollständige Vergleich mit PingCastle für die Child-Domäne steht noch aus (siehe „Nächste Schritte“).
+
 ## Nächste Schritte
 
-1. Für die 7 gemeldeten Regeln die Konten mit dem HTML-Bericht von PingCastle vergleichen.
-2. Bei einer Test-AD mit mehreren Domänen den Test in einer Child-Domain wiederholen.
+1. Für die gemeldeten Regeln die Konten mit dem HTML-Bericht von PingCastle vergleichen.
+2. Den vollständigen Vergleich mit PingCastle auch für die Child-Domäne ausführen und hier eintragen.

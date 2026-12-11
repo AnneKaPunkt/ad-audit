@@ -86,7 +86,8 @@ Windows PowerShell 5.1 oder PowerShell 7.
 
 - Skript 1, 4 und 5 brauchen kein RSAT, sie fragen das AD direkt per LDAP ab.
 - Skript 2 und 3 brauchen das ActiveDirectory-Modul (RSAT).
-- Skript 4 liest die Passwort-Richtlinien wie PingCastle aus den GPOs in SYSVOL. Ist SYSVOL nicht erreichbar, nimmt es die Werte am Domänen-Objekt und gibt eine Warnung aus.
+- Skript 4 liest die Passwort-Richtlinien wie PingCastle aus den GPOs in SYSVOL. Ist SYSVOL nicht erreichbar, nimmt es die Werte am Domänen-Objekt und gibt eine Warnung aus. Das Ergebnis kann dann von PingCastle abweichen. Das Konto für `-Credential` sollte deshalb SYSVOL der Ziel-Domäne lesen dürfen.
+- Start über SSH ohne echtes Terminal (`ssh … powershell`): Vorher `$ProgressPreference = 'SilentlyContinue'` setzen. Sonst kann der Fortschrittsbalken beim Laden des ActiveDirectory-Moduls Skript 2 oder 3 abbrechen („Access is denied … console output buffer“).
 
 ## Tests
 
@@ -112,11 +113,17 @@ Geprüft wird unter anderem:
 | Automatische Tests (Pester, Testmodus) | Logik jeder Regel mit Dummy-Daten, auch Fälle, die es in der Test-AD nicht gibt | Elahe |
 | Echter Test in der Test-AD mit PingCastle | Liefern unsere Skripte in einer echten AD dieselben Regeln wie PingCastle? | Elahe und Anne |
 
-Echte Tests in der Test-AD (Root-Domäne, 08.12.2026):
+Echte Tests in der Test-AD (Details: `docs/Testbericht-Test-AD.md`):
 
-- Elahe: alle Skripte mit PingCastle 3.5.1.31, **23 von 23 Regeln stimmen überein** (`docs/Testbericht-Test-AD.md`).
-- Anne: zuerst mit `Start-Vergleichstest.ps1` und PingCastle 4.1.2.0 (Skript 3: 3 von 3), am Abend mit dem korrigierten Skript 3 erneut: **23 von 23 Regeln stimmen überein** (`docs/Skript3-Kerberoasting-Delegation.md`).
-- Die Test-AD hat nur eine Domäne, ein Test in einer Child-Domain ist dort nicht möglich.
+- Erste Test-AD (eine Domäne, 08.12.2026):
+  - Elahe: alle Skripte mit PingCastle 3.5.1.31, **23 von 23 Regeln stimmen überein**.
+  - Anne: zuerst mit `Start-Vergleichstest.ps1` und PingCastle 4.1.2.0 (Skript 3: 3 von 3), am Abend mit dem korrigierten Skript 3 erneut: **23 von 23 Regeln stimmen überein** (`docs/Skript3-Kerberoasting-Delegation.md`).
+- Neu aufgebaute Test-AD (zwei Forests, drei Domänen, Dezember 2026), jeweils mit PingCastle 4.1.2.0:
+  - Anne: Root-Domäne, **23 von 23 Regeln stimmen überein**.
+  - Elahe: Root-Domäne des zweiten Forests, **23 von 23 Regeln stimmen überein**, auch der Negativtest für LAPS.
+  - Elahe: Child-Domäne, Run-Audit ohne Fehler, der Vergleich mit PingCastle steht noch aus.
+
+Run-Audit kann mehr Befunde zeigen als der Vergleich zählt: Die Prüfung „verschachtelte Gruppen“ in Skript 2 hat keine passende PingCastle-Regel (`PingCastleRegel` = `-`).
 
 Bei jedem Push laufen PSScriptAnalyzer und die Tests automatisch auf GitHub (Reiter „Actions“), in Windows PowerShell 5.1 und PowerShell 7.
 
