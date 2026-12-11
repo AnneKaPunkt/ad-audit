@@ -54,6 +54,10 @@ param(
     [switch]$Export
 )
 
+# Keine Fortschrittsbalken: In einer Sitzung ohne echte Konsole (z. B. vagrant powershell, WinRM, SSH)
+# bricht der Balken von Import-Module ActiveDirectory sonst mit "Access is denied 0x5 ... console output buffer" ab.
+$ProgressPreference = 'SilentlyContinue'
+
 # Pruef-Skripte und die PingCastle-Regeln, die sie pruefen
 $regelnProSkript = [ordered]@{
     'Skript1-Benutzerkonten.ps1'           = @('S-PwdNeverExpires', 'S-PwdNotRequired', 'S-Reversible', 'S-DesEnabled',

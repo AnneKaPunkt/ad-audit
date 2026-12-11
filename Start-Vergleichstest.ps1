@@ -46,6 +46,10 @@ param(
     [string]$PingCastleSha256
 )
 
+# Keine Fortschrittsbalken: In einer Sitzung ohne echte Konsole (z. B. vagrant powershell, WinRM, SSH)
+# bricht der Balken von Import-Module ActiveDirectory sonst mit "Access is denied 0x5 ... console output buffer" ab.
+$ProgressPreference = 'SilentlyContinue'
+
 $reports = Join-Path $PSScriptRoot 'reports'
 New-Item -ItemType Directory -Path $reports -Force | Out-Null
 
