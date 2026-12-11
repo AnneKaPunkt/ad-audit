@@ -10,6 +10,7 @@
 | 08.12.2026, Anne | erste Test-AD, Root-Domäne | 4.1.2.0 | 23 von 23 |
 | Dezember 2026, Anne | neu aufgebaute Test-AD, Root-Domäne | 4.1.2.0 | 23 von 23 |
 | 11.12.2026, Elahe | neu aufgebaute Test-AD, Root-Domäne des zweiten Forests | 4.1.2.0 | 23 von 23 (5 melden beide, 18 keiner) |
+| 11.12.2026, Elahe | neu aufgebaute Test-AD, Child-Domäne (north) | 4.1.2.0 | 23 von 23 (5 melden beide, 18 keiner) |
 
 Es gab keine Abweichung zwischen unseren Skripten und PingCastle.
 Zwei Läufe waren zuerst unvollständig, aus Gründen der Umgebung und nicht wegen eines Fehlers in den Regeln
@@ -173,14 +174,35 @@ Mit einem Administrator-Konto der Root-Domäne ergab der Lauf 23 von 23. Das ist
   die 3 Regeln von Skript 2 wurden als „Nicht geprüft“ gezählt (20 von 20).
   Mit `$ProgressPreference = 'SilentlyContinue'` vor dem Aufruf lief alles durch.
 
-### Child-Domäne (Elahe)
+### Child-Domäne (Elahe, 11.12.2026)
 
-Run-Audit lief auf dem Domain Controller der Child-Domäne ohne Fehler und lieferte 10 Befunde.
-Die Regeln auf Forest-Ebene (P-RecycleBin, A-LAPS-Not-Installed) werden dabei richtig für den ganzen Forest geprüft.
-Ein Teil der Befunde betrifft Konten, die nur zum Aufbau der Test-AD dienen und in einer echten AD nicht vorkommen.
-Der vollständige Vergleich mit PingCastle für die Child-Domäne steht noch aus (siehe „Nächste Schritte“).
+| | |
+|---|---|
+| PingCastle | 4.1.2.0 (Free Edition) |
+| Aufruf | `Start-Vergleichstest.ps1 -Server localhost -PingCastleExe …` (direkt auf dem DC der Child-Domäne, ohne `-Credential`) |
+| Domäne | `north` (Child-Domäne der ersten Root-Domäne), ca. 190 Objekte |
+| Ergebnis | **23 von 23 Regeln stimmen überein** (5 melden beide, 18 meldet keiner) |
+
+| Skript | Regel | Befunde Skript | PingCastle meldet |
+|---|---|---|---|
+| 1 | S-NoPreAuth | 1 | ja |
+| 3 | P-Delegated | 6 | ja |
+| 4 | A-MinPwdLen | 1 | ja |
+| 5 | P-RecycleBin | 1 | ja |
+| 5 | A-LAPS-Not-Installed | 1 | ja |
+| 1–5 | alle anderen 18 Regeln | 0 | nein |
+
+* **Regeln auf Forest-Ebene:** P-RecycleBin und A-LAPS-Not-Installed werden für den ganzen Forest geprüft.
+  Beide Werkzeuge melden sie auch in der Child-Domäne, also wie in der Root-Domäne desselben Forests.
+* **Alle Befunde zählen im Vergleich:** Run-Audit zeigte 10 Befunde, im Vergleich zählen ebenfalls 10.
+  Anders als in der Root-Domäne des zweiten Forests gab es keine Befunde aus der Prüfung „verschachtelte Gruppen“.
+* **Keine Warnung von Skript 4:** Der Lauf ging mit dem angemeldeten Konto direkt auf dem DC, SYSVOL war lesbar.
+  A-MinPwdLen wurde also wie bei PingCastle aus der GPO gelesen.
+* **Ohne Fehler über SSH:** `$ProgressPreference = 'SilentlyContinue'` war vor dem Aufruf gesetzt, alle Skripte liefen durch.
+* Ein Teil der Befunde betrifft Konten, die nur zum Aufbau der Test-AD dienen und in einer echten AD nicht vorkommen.
+
+Damit ist der vollständige Vergleich in allen drei Domänen der neu aufgebauten Test-AD gelaufen, jeweils mit 23 von 23.
 
 ## Nächste Schritte
 
 1. Für die gemeldeten Regeln die Konten mit dem HTML-Bericht von PingCastle vergleichen.
-2. Den vollständigen Vergleich mit PingCastle auch für die Child-Domäne ausführen und hier eintragen.
