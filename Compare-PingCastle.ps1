@@ -245,9 +245,15 @@ if ($Export) {
   th.pc    { background: #f8e6cc; }
   td.trenner, th.trenner { border-left: 3px solid #666; }
   td.zahl  { text-align: right; white-space: nowrap; }
-  .ok    td.erg { background: #cfeccb; }
-  .nein  td.erg { background: #f6cdc6; font-weight: 600; }
-  .offen td     { background: #eeeeee; color: #666666; }
+  td.erg   { font-weight: 600; white-space: nowrap; }
+  .beide   td.erg { background: #b7e1b0; color: #1e5a1a; }
+  .keiner  td.erg { background: #e3f2df; color: #3d6b38; }
+  .nurpc   td.erg { background: #f4b6ab; color: #7a1d0f; }
+  .nurskr  td.erg { background: #fbd9a5; color: #7a4a00; }
+  .offen   td     { background: #eeeeee; color: #666666; }
+  .legende { margin-top: 16px; border-collapse: collapse; width: auto; }
+  .legende td { border: none; padding: 4px 10px 4px 0; }
+  .farbe   { display: inline-block; width: 14px; height: 14px; border: 1px solid #999; vertical-align: middle; }
   ul    { margin: 0; padding-left: 18px; }
   summary { cursor: pointer; }
   .leer { color: #999; }
@@ -265,9 +271,11 @@ if ($Export) {
     }
 
     $zeilen = foreach ($z in $ergebnis) {
-        $klasse = switch -Wildcard ($z.Ergebnis) {
-            'Uebereinstimmung' { 'ok' }
-            'Nur *'            { 'nein' }
+        # Farbe der Zeile: siehe Legende unter der Tabelle
+        $klasse = switch ($z.Ergebnis) {
+            'Uebereinstimmung' { if ($z.PingCastle -eq 'Ja') { 'beide' } else { 'keiner' } }
+            'Nur PingCastle'   { 'nurpc' }
+            'Nur Skript'       { 'nurskr' }
             default            { 'offen' }
         }
         $treffer   = @($befunde | Where-Object { $_.PingCastleRegel -eq $z.Regel })
@@ -301,6 +309,14 @@ $style
 <tbody>
 $($zeilen -join "`r`n")
 </tbody>
+</table>
+<h3>Was bedeuten die Farben?</h3>
+<table class="legende">
+<tr><td><span class="farbe" style="background:#b7e1b0"></span></td><td><b>Uebereinstimmung, beide melden</b>: Unser Skript und PingCastle melden die Regel.</td></tr>
+<tr><td><span class="farbe" style="background:#e3f2df"></span></td><td><b>Uebereinstimmung, keiner meldet</b>: Beide melden nichts. Sagt weniger aus, weil der Testfall in der AD fehlen kann.</td></tr>
+<tr><td><span class="farbe" style="background:#f4b6ab"></span></td><td><b>Nur PingCastle</b>: PingCastle meldet die Regel, unser Skript nicht. Unser Skript uebersieht etwas.</td></tr>
+<tr><td><span class="farbe" style="background:#fbd9a5"></span></td><td><b>Nur Skript</b>: Unser Skript meldet die Regel, PingCastle nicht. Moeglicher Fehlalarm in unserem Skript.</td></tr>
+<tr><td><span class="farbe" style="background:#eeeeee"></span></td><td><b>Nicht geprueft</b>: Das zustaendige Skript ist abgebrochen, die Regel zaehlt nicht mit.</td></tr>
 </table>
 </body></html>
 "@
