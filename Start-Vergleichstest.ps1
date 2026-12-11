@@ -167,7 +167,7 @@ $csv = Get-ChildItem $reports -Filter 'audit_*.csv' |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $csv) { throw 'Der CSV-Bericht von Run-Audit wurde nicht gefunden.' }
 & (Join-Path $PSScriptRoot 'Compare-PingCastle.ps1') -PingCastleXml $xml.FullName -AuditCsv $csv.FullName -Export |
-    Format-Table Regel, Ergebnis, SkriptAnzahl, PingCastle -AutoSize
+    Format-Table Regel, Ergebnis, Skript, SkriptAnzahl, PingCastle, PingCastleAnzahl -AutoSize
 
 Write-Host ''
 Write-Host "Fertig. Alle Berichte liegen in $reports" -ForegroundColor Green
