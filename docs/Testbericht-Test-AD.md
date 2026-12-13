@@ -18,6 +18,13 @@ Zwei Läufe waren zuerst unvollständig, aus Gründen der Umgebung und nicht weg
 
 Die Abschnitte bis „Wiederholung“ beschreiben den ersten Test vom 08.12.2026.
 
+> **Hinweis für den Einsatz: SYSVOL-Zugriff**
+> Das Konto, mit dem die Skripte laufen (bei anderen Domänen das Konto für `-Credential`), muss den SYSVOL-Ordner
+> der Ziel-Domäne lesen dürfen. Skript 4 liest A-MinPwdLen und A-ReversiblePwd wie PingCastle aus den GPOs in SYSVOL.
+> Ohne Zugriff gibt Skript 4 eine Warnung aus und nimmt ersatzweise die Werte am Domänen-Objekt. Das Ergebnis kann
+> dann von PingCastle abweichen, so wie im ersten Lauf in der Root-Domäne der neu aufgebauten Test-AD (22 von 23).
+> Erscheint die Warnung, den Lauf mit einem Konto wiederholen, das SYSVOL lesen darf.
+
 ## Testumgebung
 
 | | |
