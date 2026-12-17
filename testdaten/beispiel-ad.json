@@ -1,0 +1,65 @@
+{
+  "Domaene": {
+    "Name": "beispiel.local",
+    "DistinguishedName": "DC=beispiel,DC=local",
+    "SID": "S-1-5-21-1111111111-2222222222-3333333333"
+  },
+  "Benutzer": [
+    {
+      "SamAccountName": "Administrator",
+      "DistinguishedName": "CN=Administrator,CN=Users,DC=beispiel,DC=local",
+      "SID": "S-1-5-21-1111111111-2222222222-3333333333-500",
+      "Enabled": true,
+      "PasswordNeverExpires": true,
+      "PasswordLastSet": "2025-03-01",
+      "ServicePrincipalNames": [],
+      "AccountNotDelegated": false
+    },
+    {
+      "SamAccountName": "svc_sql",
+      "DistinguishedName": "CN=svc_sql,CN=Users,DC=beispiel,DC=local",
+      "SID": "S-1-5-21-1111111111-2222222222-3333333333-1105",
+      "Enabled": true,
+      "PasswordNeverExpires": true,
+      "PasswordLastSet": "2024-06-15",
+      "ServicePrincipalNames": ["MSSQLSvc/sql01.beispiel.local:1433"],
+      "AccountNotDelegated": false
+    },
+    {
+      "SamAccountName": "max.mustermann",
+      "DistinguishedName": "CN=Max Mustermann,CN=Users,DC=beispiel,DC=local",
+      "SID": "S-1-5-21-1111111111-2222222222-3333333333-1106",
+      "Enabled": true,
+      "PasswordNeverExpires": false,
+      "PasswordLastSet": "2026-11-20",
+      "ServicePrincipalNames": [],
+      "AccountNotDelegated": false
+    }
+  ],
+  "Gruppen": [
+    {
+      "Name": "Domain Admins",
+      "DistinguishedName": "CN=Domain Admins,CN=Users,DC=beispiel,DC=local",
+      "SID": "S-1-5-21-1111111111-2222222222-3333333333-512",
+      "Mitglieder": [
+        "CN=Administrator,CN=Users,DC=beispiel,DC=local",
+        "CN=svc_sql,CN=Users,DC=beispiel,DC=local"
+      ]
+    },
+    {
+      "Name": "Schema Admins",
+      "DistinguishedName": "CN=Schema Admins,CN=Users,DC=beispiel,DC=local",
+      "SID": "S-1-5-21-1111111111-2222222222-3333333333-518",
+      "Mitglieder": ["CN=Administrator,CN=Users,DC=beispiel,DC=local"]
+    },
+    {
+      "Name": "Administrators",
+      "DistinguishedName": "CN=Administrators,CN=Builtin,DC=beispiel,DC=local",
+      "SID": "S-1-5-32-544",
+      "Mitglieder": [
+        "CN=Administrator,CN=Users,DC=beispiel,DC=local",
+        "CN=Domain Admins,CN=Users,DC=beispiel,DC=local"
+      ]
+    }
+  ]
+}
