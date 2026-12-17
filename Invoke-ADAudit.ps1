@@ -20,17 +20,47 @@ else {
 # 2. Pruefen: jede Regel-Datei laden und pruefen
 $befunde = @()
 
-foreach ($datei in Get-ChildItem "$PSScriptRoot\regeln\*.ps1") {
+$regelDateien = @(Get-ChildItem "$PSScriptRoot\regeln\*.ps1")
+
+foreach ($datei in $regelDateien) {
     $regel   = & $datei.FullName
     $objekte = @(& $regel.Pruefung $ad)
 
-    # LUECKE 1: nur wenn mindestens 1 Objekt gefunden wurde ...
+    # nur wenn mindestens 1 Objekt gefunden wurde: Befund bauen und anhaengen
     if ($objekte.Count -ge 1) {
-        # LUECKE 2: ... einen Befund bauen und an $befunde anhaengen
         $befunde += New-Befund -Regel $regel -Objekte $objekte
-
     }
 }
 
-# vorerst: Befunde anzeigen (Teil 2: Zusammenfassung + JSON)
-$befunde
+# 3. Ausgeben: Bericht zusammenbauen und als JSON speichern
+$befunde = @($befunde | Sort-Object Score -Descending)   # schlimmster Befund zuerst
+
+$bericht = [ordered]@{
+    Programm  = 'AD-Audit'
+    Version   = '2.0.0'
+    Zeitpunkt = Get-Date -Format 's'
+    Domaene   = $ad.Domaene.Name
+
+    Zusammenfassung = [ordered]@{
+        Kritisch       = @($befunde | Where-Object Stufe -eq 'Kritisch').Count
+        Hoch           = @($befunde | Where-Object Stufe -eq 'Hoch').Count
+        Mittel         = @($befunde | Where-Object Stufe -eq 'Mittel').Count
+        Niedrig        = @($befunde | Where-Object Stufe -eq 'Niedrig').Count
+        
+
+        HoechsterScore = [int]($befunde | Measure-Object Score -Maximum).Maximum
+        GeprueftRegeln = $regelDateien.Count
+    }
+
+    Befunde = $befunde
+}
+
+# Datei schreiben: reports\audit_<Datum>.json
+$ordner = Join-Path $PSScriptRoot 'reports'
+New-Item -ItemType Directory $ordner -Force | Out-Null
+$datei = Join-Path $ordner ("audit_{0}.json" -f (Get-Date -Format 'yyyy-MM-dd_HH-mm'))
+
+# -Depth 5: sonst schreibt ConvertTo-Json verschachtelte Teile nur abgekuerzt
+$bericht | ConvertTo-Json -Depth 5 | Out-File $datei -Encoding utf8
+
+Write-Host "Bericht gespeichert: $datei ($($befunde.Count) Befunde)"
