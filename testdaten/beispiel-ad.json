@@ -60,6 +60,18 @@
         "CN=Administrator,CN=Users,DC=beispiel,DC=local",
         "CN=Domain Admins,CN=Users,DC=beispiel,DC=local"
       ]
+    },
+        {
+      "Name": "Account Operators",
+      "DistinguishedName": "CN=Account Operators,CN=Builtin,DC=beispiel,DC=local",
+      "SID": "S-1-5-32-548",
+      "Mitglieder": ["CN=Max Mustermann,CN=Users,DC=beispiel,DC=local"]
+    },
+    {
+      "Name": "Server Operators",
+      "DistinguishedName": "CN=Server Operators,CN=Builtin,DC=beispiel,DC=local",
+      "SID": "S-1-5-32-549",
+      "Mitglieder": []
     }
   ]
 }
