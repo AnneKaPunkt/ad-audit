@@ -24,7 +24,7 @@ function Get-Risiko {
     }
     else {
         $stufe = 'Niedrig'
-     }
+    }
 
 
     [PSCustomObject]@{
