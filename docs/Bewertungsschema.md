@@ -57,3 +57,4 @@ Frage: **Wie leicht kommt ein Angreifer daran?**
 | Regel | Schwere | Begründung Schwere | Wahrsch. | Begründung Wahrscheinlichkeit | Score | Stufe |
 |---|---|---|---|---|---|---|
 | P-SchemaAdmin | 4 | Schema Admins können das Schema des ganzen Forests ändern, das ist ein Weg zu Domain-Admin-Rechten. | 2 | Der Angreifer muss zuerst ein Mitglied übernehmen, also ein privilegiertes Konto. | 8 | Mittel |
+| P-OperatorsEmpty | 4 |Mitglieder haben versteckt hohe Rechte auf den Domain Controllern und können sich darüber auf Umwegen Domain-Admin-Rechte verschaffen, aber nicht sofort.| 2 | Der Angreifer muss zuerst ein Konto übernehmen, das Mitglied der Gruppe ist, also ein privilegiertes Konto. | 8 | Mittel |
