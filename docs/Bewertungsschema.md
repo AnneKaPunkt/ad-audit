@@ -58,3 +58,4 @@ Frage: **Wie leicht kommt ein Angreifer daran?**
 |---|---|---|---|---|---|---|
 | P-SchemaAdmin | 4 | Schema Admins können das Schema des ganzen Forests ändern, das ist ein Weg zu Domain-Admin-Rechten. | 2 | Der Angreifer muss zuerst ein Mitglied übernehmen, also ein privilegiertes Konto. | 8 | Mittel |
 | P-OperatorsEmpty | 4 |Mitglieder haben versteckt hohe Rechte auf den Domain Controllern und können sich darüber auf Umwegen Domain-Admin-Rechte verschaffen, aber nicht sofort.| 2 | Der Angreifer muss zuerst ein Konto übernehmen, das Mitglied der Gruppe ist, also ein privilegiertes Konto. | 8 | Mittel |
+| P-RecycleBin | 2 | wenn der Papierkorb nicht aktiviert ist und versehentlich Benutzer, Gruppen oder Computer gelöscht werden sind diese verloren oder nur schwer wiederherzustellen. Ein Angreifer bekommt dadurch aber keine höheren Rechte. | 2 | Nur privilegierte Konten dürfen löschen, oder Admins löschen sie versehentlich.| 4 | Niedrig |
